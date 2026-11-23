@@ -9,6 +9,11 @@ import {
   RFPResponse,
   ResponseVersion,
   AnalyticsData,
+  EvidenceAnalysisResponse,
+  AnswerQualityAudit,
+  ComplianceAssessment,
+  RiskRadarOverview,
+  WorkflowRunStatus,
 } from '../../models/rfp.model';
 
 @Component({
@@ -16,61 +21,97 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <div class="sketch-workbench-container" *ngIf="rfp">
-      <!-- Breadcrumb & Top Bar -->
+    <div class="enterprise-workbench animate-fade-in" *ngIf="rfp">
+      <!-- Breadcrumb & Top Bar (Centered Luxury Header) -->
       <div class="workbench-header">
-        <div>
-          <a routerLink="/" class="sketch-back-link">← ✏️ Back to Proposal Portfolio</a>
-          <div class="title-row">
-            <h1 class="sketch-title">{{ rfp.Title }}</h1>
-            <span class="sketch-badge" [ngClass]="getStatusBadgeClass(rfp.Status)">{{ rfp.Status }}</span>
+        <div class="header-top-nav">
+          <a routerLink="/" class="back-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to Executive Cockpit
+          </a>
+
+          <!-- Export & Document Ingest Actions -->
+          <div class="header-actions">
+            <button class="btn-enterprise btn-enterprise-secondary" (click)="fileInput.click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Ingest Document
+            </button>
+            <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" accept=".pdf,.docx,.xlsx" />
+
+            <div class="export-split">
+              <a [href]="api.getExportDocxUrl(rfp.RfpId)" target="_blank" class="btn-enterprise btn-enterprise-secondary btn-sm" title="Export Word Document">
+                Word (.docx)
+              </a>
+              <a [href]="api.getExportXlsxUrl(rfp.RfpId)" target="_blank" class="btn-enterprise btn-enterprise-secondary btn-sm" title="Export Excel Matrix">
+                Excel (.xlsx)
+              </a>
+              <a [href]="api.getExportPdfUrl(rfp.RfpId)" target="_blank" class="btn-enterprise btn-enterprise-secondary btn-sm" title="Export Print-Ready PDF">
+                PDF
+              </a>
+            </div>
+
+            <button class="btn-enterprise btn-enterprise-primary" (click)="toggleWorkflowModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Autonomous Pipeline
+            </button>
           </div>
-          <p class="customer-subtitle">Customer: <b>{{ rfp.CustomerName }}</b> | Target Due Date: <b>{{ rfp.DueDate ? (rfp.DueDate | date:'longDate') : 'Open' }}</b></p>
         </div>
 
-        <!-- Export Buttons (Phase 5) -->
-        <div class="header-actions">
-          <button class="btn-sketch btn-sketch-primary" (click)="triggerFileUpload()">
-            📤 Ingest Questionnaire (PDF/DOCX/XLSX)
-          </button>
-          <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" accept=".pdf,.docx,.xlsx" />
-
-          <div class="export-group">
-            <span class="export-label">Export Package:</span>
-            <a [href]="api.getExportDocxUrl(rfp.RfpId)" target="_blank" class="btn-sketch btn-sketch-blue btn-export">Word (.docx)</a>
-            <a [href]="api.getExportXlsxUrl(rfp.RfpId)" target="_blank" class="btn-sketch btn-sketch-green btn-export">Excel (.xlsx)</a>
-            <a [href]="api.getExportPdfUrl(rfp.RfpId)" target="_blank" class="btn-sketch btn-sketch-red btn-export">PDF</a>
+        <!-- Center Aligned Title, Badges, and Meta Information -->
+        <div class="header-center-hero">
+          <div class="title-cluster">
+            <span class="rfp-id-pill">RFP-{{ rfp.RfpId }}</span>
+            <h1 class="rfp-title">{{ rfp.Title }}</h1>
+            <span class="badge-status" [ngClass]="getStatusBadge(rfp.Status)">{{ rfp.Status }}</span>
+          </div>
+          <div class="meta-row">
+            <span>Customer: <b>{{ rfp.CustomerName }}</b></span>
+            <span>•</span>
+            <span>Target Deadline: <b>{{ rfp.DueDate ? (rfp.DueDate | date:'longDate') : 'Rolling / Open' }}</b></span>
           </div>
         </div>
       </div>
 
-      <!-- RFP Progress Bar (Phase 5 SLA Analytics) -->
-      <div class="sketch-card progress-banner" *ngIf="analytics">
-        <div class="sketch-tape"></div>
-        <div class="progress-info">
-          <span>📊 Proposal Completion: <b>{{ analytics.completion_percentage }}%</b></span>
-          <span>✅ Approved: {{ analytics.approved_questions }}/{{ analytics.total_questions }} Questions</span>
-          <span *ngIf="analytics.days_remaining !== null && analytics.days_remaining !== undefined" [class.overdue]="analytics.is_overdue">
-            ⏱ {{ analytics.is_overdue ? 'OVERDUE by ' + (-analytics.days_remaining!) + ' days' : analytics.days_remaining + ' days remaining' }}
+      <!-- Navigation Tabs: Questions | Compliance Matrix | Risk Radar | AI Copilot -->
+      <div class="view-tabs">
+        <button class="tab-btn" [class.active]="activeTab === 'workbench'" (click)="activeTab = 'workbench'">
+          <span>Questionnaire Matrix</span>
+          <span class="tab-count">{{ questions.length }}</span>
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'compliance'" (click)="loadCompliance()">
+          <span>Compliance Matrix</span>
+          <span class="tab-count">{{ complianceItems.length }}</span>
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'risks'" (click)="loadRisks()">
+          <span>AI Risk Radar</span>
+          <span class="tab-count">
+            {{ riskRadar?.high_risk_count ?? 0 }} High
           </span>
-        </div>
-        <div class="sketch-progress-track">
-          <div class="sketch-progress-fill" [style.width.%]="analytics.completion_percentage"></div>
-        </div>
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'copilot'" (click)="activeTab = 'copilot'">
+          <span>Context Copilot</span>
+          <span class="tab-count ai-pill">AI</span>
+        </button>
       </div>
 
-      <!-- Main Workbench Layout: Questions Matrix + Detail Workbench -->
-      <div class="workbench-body">
-        <!-- Left Panel: Questionnaire Matrix -->
-        <div class="sketch-card questions-panel">
-          <div class="panel-header">
-            <h3 class="sketch-title">Questionnaire Matrix ({{ questions.length }})</h3>
-            <button class="btn-sketch btn-sketch-primary btn-sm" (click)="openAddQuestionModal()">+ Add Item</button>
-          </div>
-
-          <div class="filter-bar">
-            <input type="text" class="sketch-input" [(ngModel)]="searchFilter" placeholder="Filter questions..." />
-            <select class="sketch-select" [(ngModel)]="categoryFilter">
+      <!-- TAB 1: MAIN QUESTIONNAIRE WORKBENCH WITH EVIDENCE INTELLIGENCE -->
+      <div class="workbench-grid" *ngIf="activeTab === 'workbench'">
+        <!-- Left Column: Filterable Question List -->
+        <div class="glass-panel questions-column">
+          <div class="column-header">
+            <div class="search-box">
+              <input type="text" class="input-enterprise" [(ngModel)]="searchFilter" placeholder="Filter requirements..." />
+            </div>
+            <select class="input-enterprise category-select" [(ngModel)]="categoryFilter">
               <option value="">All Categories</option>
               <option *ngFor="let cat of uniqueCategories" [value]="cat">{{ cat }}</option>
             </select>
@@ -78,768 +119,1433 @@ import {
 
           <div class="questions-list">
             <div
-              class="question-sketch-item"
               *ngFor="let q of filteredQuestions"
-              [class.active-item]="selectedQuestion?.QuestionId === q.QuestionId"
+              class="question-card"
+              [class.active-question]="selectedQuestion?.QuestionId === q.QuestionId"
               (click)="selectQuestion(q)"
             >
-              <div class="q-seq-cat">
-                <span class="sketch-badge seq-badge">#{{ q.Sequence }}</span>
-                <span class="cat-pill">{{ q.Category || 'General' }}</span>
-                <span class="sketch-badge q-status-badge" [ngClass]="getQuestionStatusClass(q)">
-                  {{ q.response ? q.response.Status : 'Pending' }}
-                </span>
+              <div class="q-top">
+                <span class="q-seq">#{{ q.Sequence }}</span>
+                <span class="q-cat">{{ q.Category || 'General' }}</span>
+                <span class="q-status-dot" [ngClass]="getQuestionStatus(q)"></span>
               </div>
-              <p class="q-text">{{ q.QuestionText }}</p>
-              <div class="q-assignee" *ngIf="q.assigned_user">
-                👤 SME: {{ q.assigned_user.DisplayName }}
-              </div>
+              <div class="q-text">{{ q.QuestionText }}</div>
+            </div>
+
+            <div *ngIf="filteredQuestions.length === 0" class="empty-questions">
+              No questions found matching criteria.
             </div>
           </div>
         </div>
 
-        <!-- Right Panel: Intelligent Answer Drafting, Approval Workbench & Knowledge Promotion -->
-        <div class="sketch-card editor-panel" *ngIf="selectedQuestion; else noQuestionSelected">
+        <!-- Middle Column: Grounded Response Editor -->
+        <div class="glass-panel editor-column" *ngIf="selectedQuestion">
           <div class="editor-header">
             <div>
-              <span class="seq-label">Question #{{ selectedQuestion.Sequence }}</span>
-              <span class="sketch-badge cat-badge">{{ selectedQuestion.Category || 'General' }}</span>
+              <span class="editor-eyebrow">QUESTION #{{ selectedQuestion.Sequence }} • {{ selectedQuestion.Category || 'Standard Scope' }}</span>
+              <h2 class="editor-title">{{ selectedQuestion.QuestionText }}</h2>
             </div>
-            <div class="editor-header-actions">
-              <button class="btn-sketch btn-sketch-purple" (click)="generateAIDraft()" [disabled]="generatingAI">
-                {{ generatingAI ? '✨ Formulating with Gemini 2.5 Flash...' : '✨ Generate AI Response (RAG)' }}
+            <div class="editor-actions">
+              <button class="btn-enterprise btn-enterprise-violet" (click)="generateGroundedAIDraft()" [disabled]="isGenerating">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+                </svg>
+                {{ isGenerating ? 'Grounding with Evidence...' : 'Generate AI Answer' }}
               </button>
             </div>
           </div>
 
-          <div class="sketch-question-box">
-            <h4>Question Prompt:</h4>
-            <p>{{ selectedQuestion.QuestionText }}</p>
-          </div>
-
-          <!-- AI Citations & Confidence Pill (Phase 3) -->
-          <div class="ai-citation-bar" *ngIf="aiResult">
-            <div class="confidence-badge">
-              <span>🎯 AI Confidence Score: <b>{{ aiResult.confidence_score * 100 | number:'1.0-0' }}%</b></span>
-            </div>
-            <div class="citations-list" *ngIf="aiResult.citations.length > 0">
-              <span class="cit-label">📚 Citations:</span>
-              <span class="sketch-badge cit-tag" *ngFor="let cit of aiResult.citations">
-                Source #{{ cit.library_id }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Response Editor & State Machine (Phase 4) -->
-          <div class="response-section">
-            <div class="section-title-row">
-              <h4>Proposal Response Draft:</h4>
-              <div class="sketch-badge" [ngClass]="getStatusBadgeClass(currentResponse?.Status)">
-                Status: {{ currentResponse ? currentResponse.Status : 'Unanswered' }}
-              </div>
-            </div>
-
+          <!-- Answer Textarea -->
+          <div class="editor-body">
             <textarea
-              [(ngModel)]="editorText"
-              rows="8"
-              class="sketch-textarea response-textarea"
-              placeholder="Enter proposal response or generate with Gemini AI..."
+              class="input-enterprise response-textarea"
+              rows="12"
+              [(ngModel)]="currentResponseText"
+              placeholder="Formulate enterprise response or click 'Generate AI Answer' for evidence-backed synthesis..."
             ></textarea>
-
-            <div class="editor-controls">
-              <button class="btn-sketch btn-sketch-primary" (click)="saveResponseText()" [disabled]="!editorText">
-                💾 Save Revision (Create Version)
-              </button>
-
-              <!-- State Machine Buttons -->
-              <div class="workflow-actions" *ngIf="currentResponse">
-                <span class="workflow-label">State Machine:</span>
-                <button
-                  class="btn-sketch btn-sketch-primary review-btn"
-                  *ngIf="currentResponse.Status === 'Draft' || currentResponse.Status === 'Rejected'"
-                  (click)="transitionStatus('In Review')"
-                >
-                  Submit for Review
-                </button>
-
-                <button
-                  class="btn-sketch btn-sketch-green"
-                  *ngIf="currentResponse.Status === 'In Review'"
-                  (click)="transitionStatus('Approved')"
-                >
-                  ✓ Approve
-                </button>
-
-                <button
-                  class="btn-sketch btn-sketch-red"
-                  *ngIf="currentResponse.Status === 'In Review'"
-                  (click)="transitionStatus('Rejected')"
-                >
-                  ✕ Reject / Revise
-                </button>
-
-                <!-- Promotion Gate (Phase 4) -->
-                <button
-                  class="btn-sketch btn-sketch-purple"
-                  *ngIf="currentResponse.Status === 'Approved'"
-                  (click)="promoteToLibrary()"
-                >
-                  ⭐ Promote to Library
-                </button>
-              </div>
-            </div>
           </div>
 
-          <!-- Version History / Audit Trail Tab (Phase 4) -->
-          <div class="versions-section" *ngIf="versions.length > 0">
-            <h4>📜 Immutable Revision Audit Trail ({{ versions.length }})</h4>
-            <div class="version-list">
-              <div class="version-row" *ngFor="let ver of versions">
-                <div class="ver-meta">
-                  <span class="sketch-badge ver-badge">v{{ ver.VersionNumber }}</span>
-                  <span class="ver-date">{{ ver.UpdatedDate | date:'medium' }}</span>
-                </div>
-                <div class="ver-preview">{{ ver.ResponseText }}</div>
-                <button class="btn-sketch btn-sketch-secondary btn-restore" (click)="editorText = ver.ResponseText">Restore</button>
-              </div>
+          <!-- Response Status & Audit Actions -->
+          <div class="editor-footer">
+            <div class="status-selector">
+              <span class="selector-label">Review Status:</span>
+              <select class="input-enterprise select-status" [(ngModel)]="currentResponseStatus" (change)="updateStatus(currentResponseStatus)">
+                <option value="Draft">Draft</option>
+                <option value="In Review">In Review</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div class="footer-buttons">
+              <button class="btn-enterprise btn-enterprise-secondary" (click)="auditCurrentAnswer()" *ngIf="selectedResponse" [disabled]="isAuditing">
+                {{ isAuditing ? 'Auditing...' : 'Audit Quality' }}
+              </button>
+              <button class="btn-enterprise btn-enterprise-primary" (click)="saveResponse()">
+                Save Response
+              </button>
             </div>
           </div>
         </div>
 
-        <ng-template #noQuestionSelected>
-          <div class="sketch-card empty-workbench">
-            <div class="empty-icon">👈</div>
-            <h3 class="sketch-title">Select a Questionnaire Item</h3>
-            <p>Pick any item from the matrix to formulate draft answers, inspect Gemini RAG citations, or advance approval stages.</p>
+        <!-- Right Column: AI Evidence Intelligence & Quality Auditor Panel -->
+        <div class="glass-panel evidence-column" *ngIf="selectedQuestion">
+          <!-- Evidence Header -->
+          <div class="evidence-header">
+            <div class="evidence-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              <span>Evidence Intelligence</span>
+            </div>
+            <span class="badge-status" [ngClass]="getEvidenceBadgeClass(evidenceData?.evidence_status)">
+              {{ evidenceData?.evidence_status || 'Checking...' }}
+            </span>
           </div>
-        </ng-template>
+
+          <!-- Why This Answer? Box -->
+          <div class="why-answer-box" *ngIf="evidenceData?.why_this_answer">
+            <div class="why-label">Why This Answer?</div>
+            <div class="why-desc">{{ evidenceData?.why_this_answer }}</div>
+          </div>
+
+          <!-- Quality Score Card (Section 7) -->
+          <div class="quality-score-card" *ngIf="qualityAudit">
+            <div class="qs-header">
+              <span>AI Quality Score</span>
+              <span class="qs-score">{{ qualityAudit.overall_score }} / 100</span>
+            </div>
+            <div class="qs-metrics">
+              <div class="metric-pill">Relevance: {{ qualityAudit.relevance_score }}%</div>
+              <div class="metric-pill">Completeness: {{ qualityAudit.completeness_score }}%</div>
+              <div class="metric-pill">Clarity: {{ qualityAudit.clarity_score }}%</div>
+              <div class="metric-pill">Evidence: {{ qualityAudit.evidence_coverage_score }}%</div>
+            </div>
+
+            <!-- Rewritten Answer Comparison Button -->
+            <div class="improve-answer-row" *ngIf="qualityAudit.suggested_rewritten_answer">
+              <button class="btn-enterprise btn-enterprise-violet btn-sm full-width" (click)="applyImprovedAnswer()">
+                Apply Improved Version
+              </button>
+            </div>
+          </div>
+
+          <!-- Unsupported Claims Alert -->
+          <div class="unsupported-alert" *ngIf="(evidenceData?.unsupported_claims?.length ?? 0) > 0">
+            <div class="alert-title">Notice: Unsupported Claims Detected</div>
+            <div class="alert-items" *ngFor="let item of evidenceData?.unsupported_claims">
+              • {{ item }}
+            </div>
+          </div>
+
+          <!-- Verified Supporting Sources -->
+          <div class="sources-container">
+            <div class="sources-title">Verified Supporting Excerpts ({{ evidenceData?.sources?.length ?? 0 }})</div>
+            <div class="source-card" *ngFor="let s of evidenceData?.sources">
+              <div class="source-top">
+                <span class="source-name">{{ s.document_name }}</span>
+                <span class="source-conf">{{ (s.confidence_score * 100) | number:'1.0-0' }}% Match</span>
+              </div>
+              <div class="source-loc">Section: {{ s.section }} | Page: {{ s.page }}</div>
+              <div class="source-excerpt">"{{ s.excerpt }}"</div>
+            </div>
+
+            <div *ngIf="!evidenceData || evidenceData.sources.length === 0" class="empty-sources">
+              No evidence retrieved yet. Click 'Generate AI Answer' or formulate manual response.
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Add Question Modal -->
-      <div class="sketch-modal-backdrop" *ngIf="showAddQuestionModal">
-        <div class="sketch-card modal-card">
-          <div class="modal-header">
-            <h3 class="sketch-title">Add Questionnaire Item</h3>
-            <button class="btn-sketch btn-sketch-secondary btn-sm" (click)="showAddQuestionModal = false">✕</button>
+      <!-- TAB 2: AUTOMATIC COMPLIANCE MATRIX (Section 6) -->
+      <div class="compliance-view animate-fade-in" *ngIf="activeTab === 'compliance'">
+        <div class="glass-panel matrix-panel">
+          <div class="matrix-header">
+            <div>
+              <h2 class="panel-title">Automatic Compliance Matrix</h2>
+              <span class="panel-subtitle">Extracted clauses classified by compliance status and grounded citations</span>
+            </div>
+            <button class="btn-enterprise btn-enterprise-primary btn-sm" (click)="loadCompliance()">
+              Refresh Compliance
+            </button>
           </div>
-          <form (ngSubmit)="submitAddQuestion()">
-            <div class="form-group">
-              <label>Question Text *</label>
-              <textarea class="sketch-textarea" [(ngModel)]="newQuestionText" name="qtext" rows="3" required placeholder="e.g. Describe your architecture high availability SLA."></textarea>
+
+          <table class="enterprise-table">
+            <thead>
+              <tr>
+                <th>Req ID</th>
+                <th>Requirement Description</th>
+                <th>Category</th>
+                <th>Compliance Status</th>
+                <th>Confidence</th>
+                <th>Evidence Source</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of complianceItems">
+                <td><span class="req-id-badge">{{ item.RequirementIdStr }}</span></td>
+                <td><div class="req-desc">{{ item.RequirementDescription }}</div></td>
+                <td><span class="cat-pill">{{ item.Category }}</span></td>
+                <td>
+                  <select class="input-enterprise select-status-table" [(ngModel)]="item.ComplianceStatus" (change)="saveComplianceStatus(item)">
+                    <option value="Compliant">Compliant</option>
+                    <option value="Partially Compliant">Partially Compliant</option>
+                    <option value="Non-Compliant">Non-Compliant</option>
+                    <option value="Needs Review">Needs Review</option>
+                  </select>
+                </td>
+                <td>{{ (item.ConfidenceScore * 100) | number:'1.0-0' }}%</td>
+                <td><span class="evidence-source-txt">{{ item.EvidenceSource || 'Enterprise Knowledge Base' }}</span></td>
+                <td><input type="text" class="input-enterprise input-notes" [(ngModel)]="item.Notes" (blur)="saveComplianceStatus(item)" placeholder="Add SME notes..." /></td>
+              </tr>
+
+              <tr *ngIf="complianceItems.length === 0">
+                <td colspan="7" class="empty-state">
+                  No compliance matrix items generated yet. Run the Autonomous Pipeline to extract.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: AI-POWERED RFP RISK RADAR (Section 5) -->
+      <div class="risk-view animate-fade-in" *ngIf="activeTab === 'risks'">
+        <!-- Risk Overview Banner -->
+        <div class="risk-banner-grid">
+          <div class="glass-panel risk-stat-card">
+            <span class="stat-label">Overall Risk Score</span>
+            <div class="stat-value">{{ riskRadar?.overall_risk_score ?? 15 }} / 100</div>
+            <span class="stat-sub">Severity Level: <b>{{ riskRadar?.overall_risk_level ?? 'Low' }}</b></span>
+          </div>
+
+          <div class="glass-panel risk-stat-card">
+            <span class="stat-label">High Severity Liabilities</span>
+            <div class="stat-value">{{ riskRadar?.high_risk_count ?? 0 }}</div>
+            <span class="stat-sub">Requires Executive Review</span>
+          </div>
+
+          <div class="glass-panel risk-stat-card">
+            <span class="stat-label">Medium Operational Concerns</span>
+            <div class="stat-value">{{ riskRadar?.medium_risk_count ?? 0 }}</div>
+            <span class="stat-sub">SLA / Feasibility items</span>
+          </div>
+        </div>
+
+        <!-- Risks Table -->
+        <div class="glass-panel risks-panel">
+          <h3 class="panel-title">Identified Contractual, SLA & Technical Liabilities</h3>
+          <div class="risks-list">
+            <div class="risk-item-card" *ngFor="let r of riskRadar?.risks">
+              <div class="risk-top">
+                <span class="risk-cat-tag">{{ r.Category }}</span>
+                <span class="badge-status" [ngClass]="getRiskSeverityClass(r.Severity)">{{ r.Severity }} Risk</span>
+              </div>
+              <div class="risk-desc">{{ r.RiskDescription }}</div>
+              <div class="risk-quote" *ngIf="r.SupportingRfpText">"{{ r.SupportingRfpText }}"</div>
+              <div class="risk-action">
+                <b>Recommended Mitigation:</b> {{ r.RecommendedAction }}
+              </div>
             </div>
-            <div class="form-group">
-              <label>Category (Optional - auto-classified if empty)</label>
-              <input type="text" class="sketch-input" [(ngModel)]="newQuestionCat" name="qcat" placeholder="e.g. Security & Compliance" />
+
+            <div *ngIf="!riskRadar || riskRadar.risks.length === 0" class="empty-state">
+              No elevated contractual risks identified for this proposal scope.
             </div>
-            <div class="modal-footer">
-              <button type="button" class="btn-sketch btn-sketch-secondary" (click)="showAddQuestionModal = false">Cancel</button>
-              <button type="submit" class="btn-sketch btn-sketch-primary" [disabled]="!newQuestionText">Add Question</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CONTEXT-AWARE AI PROPOSAL COPILOT (Section 9) -->
+      <div class="copilot-view animate-fade-in" *ngIf="activeTab === 'copilot'">
+        <div class="glass-panel copilot-card">
+          <div class="copilot-header">
+            <div>
+              <h2 class="panel-title">AI Proposal Copilot</h2>
+              <span class="panel-subtitle">Grounded in {{ questions.length }} questions, current responses, and uploaded documents</span>
             </div>
-          </form>
+            <div class="ai-pill">Active RFP Context</div>
+          </div>
+
+          <!-- Chat History -->
+          <div class="chat-thread">
+            <div class="chat-msg assistant">
+              <div class="msg-bubble">
+                Hello! I am your AI Proposal Copilot. I have analyzed <b>{{ rfp.Title }}</b>. You can ask me to summarize unanswered requirements, check compliance evidence, or identify top liabilities.
+              </div>
+            </div>
+
+            <div *ngFor="let m of copilotMessages" class="chat-msg" [ngClass]="m.role">
+              <div class="msg-bubble">
+                {{ m.content }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Suggested Quick Prompts -->
+          <div class="suggested-prompts">
+            <button class="prompt-chip" (click)="sendQuickPrompt('Which requirements are still unanswered?')">
+              Which requirements are still unanswered?
+            </button>
+            <button class="prompt-chip" (click)="sendQuickPrompt('Identify the five biggest risks in this RFP')">
+              Identify the five biggest risks
+            </button>
+            <button class="prompt-chip" (click)="sendQuickPrompt('What documents support our compliance claims?')">
+              What documents support our compliance claims?
+            </button>
+          </div>
+
+          <!-- Copilot Input Box -->
+          <div class="chat-input-bar">
+            <input
+              type="text"
+              class="input-enterprise chat-input"
+              [(ngModel)]="copilotInput"
+              (keyup.enter)="sendCopilotMessage()"
+              placeholder="Ask anything about this RFP scope..."
+            />
+            <button class="btn-enterprise btn-enterprise-primary" (click)="sendCopilotMessage()" [disabled]="!copilotInput">
+              Ask Copilot
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTONOMOUS PIPELINE MODAL (Section 10) -->
+      <div class="modal-backdrop" *ngIf="showWorkflowModal" (click)="toggleWorkflowModal()">
+        <div class="glass-panel modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3 class="modal-title">Autonomous 11-Step Proposal Workflow</h3>
+            <button class="modal-close" (click)="toggleWorkflowModal()">✕</button>
+          </div>
+
+          <p class="modal-desc">
+            Executes autonomous extraction, compliance mapping, risk detection, RAG retrieval, and AI answer auditing.
+          </p>
+
+          <div class="workflow-stepper">
+            <div class="step-row" *ngFor="let s of workflowSteps">
+              <div class="step-num" [class.step-done]="workflowStatus?.CurrentStep! >= s.num">
+                {{ s.num }}
+              </div>
+              <div class="step-info">
+                <div class="step-name">{{ s.name }}</div>
+                <div class="step-desc">{{ s.desc }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-enterprise btn-enterprise-secondary" (click)="toggleWorkflowModal()">Close</button>
+            <button class="btn-enterprise btn-enterprise-primary" (click)="triggerWorkflow()" [disabled]="isWorkflowRunning">
+              {{ isWorkflowRunning ? 'Executing Steps...' : 'Run Autonomous Workflow' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
   `,
   styles: [`
-    .sketch-workbench-container {
-      padding: 24px 32px;
-      max-width: 1600px;
+    .enterprise-workbench {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-width: 1680px;
       margin: 0 auto;
     }
-    .sketch-back-link {
-      font-family: 'Architects Daughter', cursive;
-      color: var(--sketch-ink);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 15px;
-      display: inline-block;
-      margin-bottom: 6px;
-    }
-    .title-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+
+    /* Header */
     .workbench-header {
       display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 8px;
+    }
+
+    .header-top-nav {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 20px;
+      gap: 20px;
     }
-    .customer-subtitle {
-      font-size: 16px;
-      color: #52525b;
-      margin-top: 4px;
-    }
-    .header-actions {
+
+    .header-center-hero {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 10px 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-dim);
+      font-size: 0.775rem;
+      text-decoration: none;
+      transition: color var(--transition-fast);
+    }
+    .back-link:hover { color: #ffffff; }
+
+    .title-cluster {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: 12px;
     }
-    .export-group {
+
+    .rfp-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .rfp-id-pill {
+      font-size: 0.725rem;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-weight: 600;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .export-split {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 2px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+    }
+
+    /* Tabs */
+    .view-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 12px;
+    }
+
+    .tab-btn {
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-    .export-label {
-      font-family: 'Architects Daughter', cursive;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--sketch-ink);
-    }
-    .btn-export {
-      padding: 4px 10px !important;
-      font-size: 13px !important;
-    }
-
-    /* Progress Banner */
-    .progress-banner {
-      margin-bottom: 24px;
-      padding: 16px 20px;
-    }
-    .progress-info {
-      display: flex;
-      justify-content: space-between;
-      font-family: 'Architects Daughter', cursive;
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    .overdue {
-      color: var(--sketch-red);
-    }
-    .sketch-progress-track {
-      height: 12px;
-      background: #e2e8f0;
-      border: 2px solid var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-1);
-      overflow: hidden;
-    }
-    .sketch-progress-fill {
-      height: 100%;
-      background: #4ade80;
-      border-right: 2px solid var(--sketch-ink);
-      transition: width 0.3s;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
     }
 
-    /* Body 2-column layout */
-    .workbench-body {
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .tab-count {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+    }
+
+    .ai-pill {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      background: #ffffff;
+      color: #000000;
+      font-weight: 800;
+    }
+
+    /* Main Grid */
+    .workbench-grid {
       display: grid;
-      grid-template-columns: 420px 1fr;
-      gap: 24px;
-      min-height: 650px;
+      grid-template-columns: 340px 1fr 380px;
+      gap: 18px;
+      height: calc(100vh - 220px);
     }
-    .questions-panel {
+
+    /* Questions Column */
+    .questions-column {
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      padding: 18px;
+      gap: 12px;
+      overflow: hidden;
     }
-    .panel-header {
+
+    .column-header {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .filter-bar {
-      display: flex;
+      flex-direction: column;
       gap: 8px;
-      margin-bottom: 14px;
     }
-    .filter-bar input { flex: 1; }
+
+    .category-select {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+    }
 
     .questions-list {
       flex: 1;
       overflow-y: auto;
-      max-height: 620px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-    }
-    .question-sketch-item {
-      padding: 12px;
-      background: #ffffff;
-      border: 2px solid var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-2);
-      box-shadow: 2px 2px 0px var(--sketch-ink);
-      cursor: pointer;
-      transition: all 0.12s;
-    }
-    .question-sketch-item:hover {
-      transform: translate(-1px, -2px);
-      box-shadow: 3px 4px 0px var(--sketch-ink);
-      background: #fefce8;
-    }
-    .question-sketch-item.active-item {
-      background: #fef08a;
-      transform: translate(-2px, -2px);
-      box-shadow: 4px 5px 0px var(--sketch-ink);
-    }
-    .q-seq-cat {
-      display: flex;
       gap: 6px;
+    }
+
+    .question-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .question-card:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .question-card.active-question {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .q-top {
+      display: flex;
       align-items: center;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin-bottom: 4px;
     }
-    .seq-badge {
-      background: #e0f2fe;
-      color: #0369a1;
-      font-size: 11px;
+
+    .q-seq {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #ffffff;
     }
-    .cat-pill {
-      font-family: 'Patrick Hand', cursive;
-      font-size: 13px;
-      background: #f1f5f9;
-      border: 1px solid var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-1);
-      padding: 1px 6px;
+
+    .q-cat {
+      font-size: 0.675rem;
+      color: var(--text-dim);
     }
-    .q-status-badge {
+
+    .q-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
       margin-left: auto;
-      font-size: 10px;
+      background: #737373;
     }
+    .q-status-dot.dot-approved { background: #ffffff; }
+    .q-status-dot.dot-review { background: #d4d4d4; }
+
     .q-text {
-      font-size: 15px;
+      font-size: 0.8rem;
+      color: var(--text-main);
       line-height: 1.35;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      margin: 0;
-    }
-    .q-assignee {
-      font-size: 12.5px;
-      color: #71717a;
-      margin-top: 6px;
     }
 
-    /* Right Editor Panel */
-    .editor-panel {
-      padding: 24px;
+    /* Editor Column */
+    .editor-column {
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
+      overflow: hidden;
     }
+
     .editor-header {
       display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .editor-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .editor-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    .editor-body {
+      flex: 1;
+      display: flex;
+    }
+
+    .response-textarea {
+      width: 100%;
+      height: 100%;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: none;
+      padding: 16px;
+    }
+
+    .editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .status-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .selector-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .select-status {
+      width: 130px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .footer-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Evidence Column */
+    .evidence-column {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .evidence-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .evidence-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .why-answer-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .why-label {
+      font-size: 0.725rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .why-desc {
+      font-size: 0.775rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .quality-score-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qs-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .qs-score {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .qs-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .metric-pill {
+      font-size: 0.675rem;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .unsupported-alert {
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.75rem;
+      color: #d4d4d4;
+      line-height: 1.35;
+    }
+
+    .alert-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .sources-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sources-title {
+      font-size: 0.775rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .source-card {
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .source-top {
+      display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .seq-label {
-      font-family: 'Architects Daughter', cursive;
-      font-size: 22px;
-      font-weight: 700;
-      margin-right: 10px;
-    }
-    .cat-badge {
-      background: #fef08a;
-      color: #854d0e;
-    }
-    .sketch-question-box {
-      background: #fdfbf7;
-      border: 2px dashed var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-1);
-      padding: 14px 18px;
-    }
-    .sketch-question-box h4 {
-      font-size: 14px;
-      color: #71717a;
-      margin-bottom: 4px;
-    }
-    .sketch-question-box p {
-      font-size: 18px;
+
+    .source-name {
+      font-size: 0.75rem;
       font-weight: 600;
-      margin: 0;
+      color: #ffffff;
     }
 
-    /* AI Citations Bar */
-    .ai-citation-bar {
+    .source-conf {
+      font-size: 0.675rem;
+      color: #d4d4d4;
+      font-weight: 600;
+    }
+
+    .source-loc {
+      font-size: 0.675rem;
+      color: var(--text-dim);
+    }
+
+    .source-excerpt {
+      font-size: 0.725rem;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.35;
+    }
+
+    /* Compliance Table */
+    .matrix-panel {
+      padding: 20px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 16px;
-      background: #f0fdf4;
-      border: 2px solid var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-2);
-      box-shadow: 2px 2px 0px var(--sketch-ink);
-      padding: 10px 14px;
     }
-    .confidence-badge {
-      font-family: 'Architects Daughter', cursive;
-      font-size: 14px;
-      color: #166534;
-      font-weight: 700;
-    }
-    .citations-list {
+
+    .matrix-header {
       display: flex;
+      justify-content: space-between;
       align-items: center;
+    }
+
+    .req-id-badge {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #ffffff;
+    }
+
+    .req-desc {
+      max-width: 480px;
+      line-height: 1.4;
+    }
+
+    .cat-pill {
+      font-size: 0.725rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e5e5e5;
+    }
+
+    .select-status-table {
+      font-size: 0.775rem;
+      padding: 4px 8px;
+      width: 140px;
+    }
+
+    .input-notes {
+      font-size: 0.775rem;
+      padding: 4px 8px;
+      width: 180px;
+    }
+
+    /* Risk View */
+    .risk-banner-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .risk-stat-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
     }
-    .cit-label {
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .cit-tag {
-      background: #dcfce7;
-      color: #15803d;
-      font-size: 11px;
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
     }
 
-    /* Response section */
-    .response-section {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .section-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .section-title-row h4 {
-      font-size: 16px;
-      margin: 0;
-    }
-    .response-textarea {
-      font-size: 16px !important;
-      line-height: 1.6 !important;
-    }
-    .editor-controls {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .workflow-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .workflow-label {
-      font-family: 'Architects Daughter', cursive;
-      font-size: 14px;
+    .stat-value {
+      font-size: 1.8rem;
       font-weight: 700;
-      color: #71717a;
+      color: #ffffff;
     }
-    .review-btn { background: #fed7aa !important; }
 
-    /* Versions Audit Trail */
-    .versions-section {
-      border-top: 2px dashed var(--sketch-ink);
-      padding-top: 16px;
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
     }
-    .versions-section h4 {
-      font-size: 16px;
-      margin-bottom: 10px;
+
+    .risks-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    .version-list {
+
+    .risks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .risk-item-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .version-row {
+
+    .risk-top {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      background: #ffffff;
-      border: 1.5px solid var(--sketch-ink);
-      border-radius: var(--sketch-border-radius-1);
-      box-shadow: 1px 1px 0px var(--sketch-ink);
-      padding: 6px 12px;
-      font-size: 14px;
-    }
-    .ver-badge {
-      background: #f1f5f9;
-      font-size: 11px;
-      margin-right: 8px;
-    }
-    .ver-date { color: #71717a; }
-    .ver-preview {
-      flex: 1;
-      margin: 0 16px;
-      color: #3f3f46;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .btn-restore {
-      padding: 2px 8px !important;
-      font-size: 12px !important;
+      align-items: center;
     }
 
-    .empty-workbench {
+    .risk-cat-tag {
+      font-size: 0.725rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .risk-desc {
+      font-size: 0.85rem;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .risk-quote {
+      font-size: 0.775rem;
+      color: var(--text-dim);
+      font-style: italic;
+      border-left: 2px solid rgba(255, 255, 255, 0.2);
+      padding-left: 8px;
+    }
+
+    .risk-action {
+      font-size: 0.775rem;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    /* Copilot View */
+    .copilot-card {
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 60px 20px;
-      text-align: center;
+      height: calc(100vh - 220px);
+      gap: 16px;
     }
-    .empty-workbench .empty-icon { font-size: 48px; margin-bottom: 12px; }
 
-    /* Modals & Helpers */
-    .sketch-modal-backdrop {
+    .copilot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .chat-thread {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 8px;
+    }
+
+    .chat-msg {
+      display: flex;
+      width: 100%;
+    }
+
+    .chat-msg.assistant {
+      justify-content: flex-start;
+    }
+
+    .chat-msg.user {
+      justify-content: flex-end;
+    }
+
+    .msg-bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .chat-msg.assistant .msg-bubble {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+    }
+
+    .chat-msg.user .msg-bubble {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 500;
+    }
+
+    .suggested-prompts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .prompt-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-full);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .prompt-chip:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+    }
+
+    /* Modal */
+    .modal-backdrop {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(33, 37, 41, 0.5);
-      backdrop-filter: blur(2px);
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      z-index: 100;
+      padding: 20px;
     }
+
     .modal-card {
-      width: 100%;
-      max-width: 500px;
+      width: 580px;
+      max-width: 100%;
       padding: 24px;
+      border-radius: var(--radius-xl);
+      background: #0f0f0f;
+      border: 1px solid rgba(255, 255, 255, 0.15);
     }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .modal-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
       margin-bottom: 16px;
     }
-    .form-group { margin-bottom: 14px; }
-    .form-group label {
-      display: block;
-      font-family: 'Architects Daughter', cursive;
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 6px;
+
+    .workflow-stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+      margin-bottom: 20px;
     }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-    .btn-sm { padding: 4px 10px !important; font-size: 13px !important; }
-  `]
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .step-num.step-done {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .step-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .step-desc {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    .full-width {
+      width: 100%;
+    }
+  `],
 })
 export class RfpDetailComponent implements OnInit {
   api = inject(ApiService);
-  private route = inject(ActivatedRoute);
+  route = inject(ActivatedRoute);
 
-  rfpId!: number;
-  rfp: (RFP & { questions: RFPQuestion[] }) | null = null;
+  rfp: RFP | null = null;
   questions: RFPQuestion[] = [];
   selectedQuestion: RFPQuestion | null = null;
-  currentResponse: RFPResponse | null = null;
-  versions: ResponseVersion[] = [];
-  analytics: AnalyticsData | null = null;
+  selectedResponse: RFPResponse | null = null;
 
-  editorText = '';
-  generatingAI = false;
-  aiResult: any = null;
+  activeTab: 'workbench' | 'compliance' | 'risks' | 'copilot' = 'workbench';
 
   searchFilter = '';
   categoryFilter = '';
+  currentResponseText = '';
+  currentResponseStatus = 'Draft';
 
-  showAddQuestionModal = false;
-  newQuestionText = '';
-  newQuestionCat = '';
+  isGenerating = false;
+  isAuditing = false;
 
-  ngOnInit() {
-    this.route.paramMap.subscribe(params => {
-      const id = params.get('id');
-      if (id) {
-        this.rfpId = +id;
-        this.loadRFP();
-      }
-    });
+  evidenceData: EvidenceAnalysisResponse | null = null;
+  qualityAudit: AnswerQualityAudit | null = null;
+  complianceItems: ComplianceAssessment[] = [];
+  riskRadar: RiskRadarOverview | null = null;
+
+  copilotInput = '';
+  copilotMessages: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+
+  showWorkflowModal = false;
+  isWorkflowRunning = false;
+  workflowStatus: WorkflowRunStatus | null = null;
+  workflowSteps = [
+    { num: 1, name: 'Upload RFP Document', desc: 'Secure document storage' },
+    { num: 2, name: 'Content Extraction', desc: 'Document text parsing' },
+    { num: 3, name: 'Question Categorization', desc: 'Classification into standard domains' },
+    { num: 4, name: 'Requirement Analysis', desc: 'Extracting clauses and commitments' },
+    { num: 5, name: 'Compliance Mapping', desc: 'Classification into matrix' },
+    { num: 6, name: 'Risk Detection', desc: 'Identifying legal/SLA liabilities' },
+    { num: 7, name: 'Evidence Retrieval', desc: 'Semantic search across knowledge chunks' },
+    { num: 8, name: 'Draft Response Generation', desc: 'Synthesizing evidence-backed answers' },
+    { num: 9, name: 'Answer Quality Evaluation', desc: 'Multi-criteria score assessment' },
+    { num: 10, name: 'Human Approval Routing', desc: 'Gating responses for SME sign-off' },
+    { num: 11, name: 'Final Package Export', desc: 'Word, Excel, and PDF compilation' },
+  ];
+
+  ngOnInit(): void {
+    const rfpId = Number(this.route.snapshot.paramMap.get('id'));
+    if (rfpId) {
+      this.loadRFP(rfpId);
+    }
   }
 
-  loadRFP() {
-    this.api.getRFPById(this.rfpId).subscribe({
+  loadRFP(rfpId: number): void {
+    this.api.getRFPById(rfpId).subscribe({
       next: (data) => {
         this.rfp = data;
         this.questions = data.questions || [];
-        this.loadResponsesForQuestions();
-        this.loadAnalytics();
-        if (this.questions.length > 0 && !this.selectedQuestion) {
+        if (this.questions.length > 0) {
           this.selectQuestion(this.questions[0]);
         }
       },
-      error: () => alert('Error loading RFP details')
-    });
-  }
-
-  loadAnalytics() {
-    this.api.getAnalytics(this.rfpId).subscribe({
-      next: (a) => this.analytics = a,
-      error: (e) => console.warn('Could not load RFP analytics', e)
-    });
-  }
-
-  loadResponsesForQuestions() {
-    this.questions.forEach(q => {
-      this.api.getResponseForQuestion(q.QuestionId).subscribe({
-        next: (resp) => {
-          if (resp) {
-            q.response = resp;
-            if (this.selectedQuestion?.QuestionId === q.QuestionId) {
-              this.currentResponse = resp;
-            }
-          }
-        }
-      });
     });
   }
 
   get uniqueCategories(): string[] {
     const set = new Set<string>();
-    this.questions.forEach(q => {
+    this.questions.forEach((q) => {
       if (q.Category) set.add(q.Category);
     });
     return Array.from(set);
   }
 
   get filteredQuestions(): RFPQuestion[] {
-    return this.questions.filter(q => {
-      const matchesSearch = !this.searchFilter || q.QuestionText.toLowerCase().includes(this.searchFilter.toLowerCase());
-      const matchesCat = !this.categoryFilter || q.Category === this.categoryFilter;
-      return matchesSearch && matchesCat;
+    return this.questions.filter((q) => {
+      const matchText = !this.searchFilter || q.QuestionText.toLowerCase().includes(this.searchFilter.toLowerCase());
+      const matchCat = !this.categoryFilter || q.Category === this.categoryFilter;
+      return matchText && matchCat;
     });
   }
 
-  selectQuestion(q: RFPQuestion) {
+  selectQuestion(q: RFPQuestion): void {
     this.selectedQuestion = q;
-    this.aiResult = null;
+    this.currentResponseText = '';
+    this.currentResponseStatus = 'Draft';
+    this.evidenceData = null;
+    this.qualityAudit = null;
+
     this.api.getResponseForQuestion(q.QuestionId).subscribe({
       next: (resp) => {
-        this.currentResponse = resp;
-        this.editorText = resp ? resp.ResponseText : '';
-        if (resp) {
-          this.loadVersions(resp.ResponseId);
-        } else {
-          this.versions = [];
+        this.selectedResponse = resp;
+        this.currentResponseText = resp.ResponseText;
+        this.currentResponseStatus = resp.Status;
+        if (resp.QualityAudit) {
+          this.qualityAudit = resp.QualityAudit;
         }
       },
       error: () => {
-        this.currentResponse = null;
-        this.editorText = '';
-        this.versions = [];
-      }
+        this.selectedResponse = null;
+      },
+    });
+
+    this.api.getEvidenceAnalysis(q.QuestionId).subscribe({
+      next: (ev) => {
+        this.evidenceData = ev;
+      },
     });
   }
 
-  loadVersions(responseId: number) {
-    this.api.getResponseVersions(responseId).subscribe({
-      next: (vers) => this.versions = vers,
-      error: (err) => console.warn('Could not load versions', err)
-    });
-  }
-
-  generateAIDraft() {
+  generateGroundedAIDraft(): void {
     if (!this.selectedQuestion) return;
-    this.generatingAI = true;
+    this.isGenerating = true;
+
     this.api.generateAIDraft(this.selectedQuestion.QuestionId).subscribe({
       next: (res) => {
-        this.generatingAI = false;
-        this.aiResult = res;
-        this.editorText = res.draft_text;
-        if (res.saved_response) {
-          this.currentResponse = res.saved_response;
-          this.selectedQuestion!.response = res.saved_response;
-          this.loadVersions(res.saved_response.ResponseId);
+        this.isGenerating = false;
+        this.currentResponseText = res.draft_text;
+        this.currentResponseStatus = 'Draft';
+
+        if (res.sources) {
+          this.evidenceData = {
+            question_id: this.selectedQuestion!.QuestionId,
+            rfp_id: this.rfp!.RfpId,
+            evidence_status: res.evidence_status || 'Partially Supported',
+            confidence_score: res.confidence_score,
+            sources: res.sources,
+            why_this_answer: res.why_this_answer || '',
+            unsupported_claims: res.unsupported_claims || [],
+            missing_information: res.missing_information || [],
+          };
         }
-        this.loadAnalytics();
       },
-      error: (err) => {
-        this.generatingAI = false;
-        alert('AI generation failed: ' + (err.error?.message || err.message));
-      }
+      error: () => {
+        this.isGenerating = false;
+      },
     });
   }
 
-  saveResponseText() {
-    if (!this.selectedQuestion || !this.editorText) return;
-    if (this.currentResponse) {
-      this.api.updateResponseText(this.currentResponse.ResponseId, this.editorText).subscribe({
+  saveResponse(): void {
+    if (!this.selectedQuestion) return;
+
+    if (this.selectedResponse) {
+      this.api.updateResponseText(this.selectedResponse.ResponseId, this.currentResponseText).subscribe({
         next: (updated) => {
-          this.currentResponse = updated;
-          this.selectedQuestion!.response = updated;
-          this.loadVersions(updated.ResponseId);
-          alert('Revision saved with version audit.');
-        }
+          this.selectedResponse = updated;
+        },
       });
     } else {
-      this.api.saveManualResponse(this.selectedQuestion.QuestionId, this.editorText).subscribe({
+      this.api.saveManualResponse(this.selectedQuestion.QuestionId, this.currentResponseText).subscribe({
         next: (created) => {
-          this.currentResponse = created;
-          this.selectedQuestion!.response = created;
-          this.loadVersions(created.ResponseId);
-          this.loadAnalytics();
-        }
-      });
-    }
-  }
-
-  transitionStatus(status: 'Draft' | 'In Review' | 'Approved' | 'Rejected') {
-    if (!this.currentResponse) return;
-    this.api.updateResponseStatus(this.currentResponse.ResponseId, status).subscribe({
-      next: (res) => {
-        this.currentResponse = res;
-        this.selectedQuestion!.response = res;
-        this.loadAnalytics();
-      },
-      error: (err) => alert('Status transition failed: ' + (err.error?.message || err.message))
-    });
-  }
-
-  promoteToLibrary() {
-    if (!this.currentResponse) return;
-    this.api.promoteToLibrary(this.currentResponse.ResponseId, this.selectedQuestion?.Category).subscribe({
-      next: (item) => {
-        alert(`Successfully promoted question to knowledge library! Entry #${item.LibraryId}`);
-      },
-      error: (err) => alert('Promotion failed: ' + (err.error?.message || err.message))
-    });
-  }
-
-  triggerFileUpload() {
-    const input: HTMLInputElement = document.querySelector('input[type="file"]')!;
-    input.click();
-  }
-
-  onFileSelected(event: any) {
-    const file: File = event.target.files[0];
-    if (file) {
-      this.api.ingestDocument(this.rfpId, file).subscribe({
-        next: (res) => {
-          alert(`Successfully ingested questionnaire! Extracted ${res.questions_extracted} questions.`);
-          this.loadRFP();
+          this.selectedResponse = created;
         },
-        error: (err) => alert('Document ingestion failed: ' + (err.error?.message || err.message))
       });
     }
   }
 
-  openAddQuestionModal() {
-    this.newQuestionText = '';
-    this.newQuestionCat = '';
-    this.showAddQuestionModal = true;
-  }
-
-  submitAddQuestion() {
-    if (!this.newQuestionText) return;
-    this.api.createQuestion(this.rfpId, {
-      QuestionText: this.newQuestionText,
-      Category: this.newQuestionCat || undefined,
-    }).subscribe({
-      next: () => {
-        this.showAddQuestionModal = false;
-        this.loadRFP();
+  updateStatus(newStatus: string): void {
+    if (!this.selectedResponse) return;
+    this.api.updateResponseStatus(this.selectedResponse.ResponseId, newStatus as any).subscribe({
+      next: (updated) => {
+        this.selectedResponse = updated;
       },
-      error: () => alert('Failed to add question')
     });
   }
 
-  getQuestionStatusClass(q: RFPQuestion): string {
-    if (!q.response) return 'badge-draft';
-    return this.getStatusBadgeClass(q.response.Status);
+  auditCurrentAnswer(): void {
+    if (!this.selectedResponse) return;
+    this.isAuditing = true;
+
+    this.api.auditAnswerQuality(this.selectedResponse.ResponseId).subscribe({
+      next: (audit) => {
+        this.isAuditing = false;
+        this.qualityAudit = audit;
+      },
+      error: () => {
+        this.isAuditing = false;
+      },
+    });
   }
 
-  getStatusBadgeClass(status?: string): string {
-    switch ((status || '').toLowerCase()) {
-      case 'approved': return 'badge-approved';
-      case 'in review': return 'badge-inreview';
-      case 'rejected': return 'badge-rejected';
+  applyImprovedAnswer(): void {
+    if (this.qualityAudit?.suggested_rewritten_answer) {
+      this.currentResponseText = this.qualityAudit.suggested_rewritten_answer;
+      this.saveResponse();
+    }
+  }
+
+  loadCompliance(): void {
+    this.activeTab = 'compliance';
+    if (!this.rfp) return;
+    this.api.getComplianceMatrix(this.rfp.RfpId).subscribe({
+      next: (items) => {
+        this.complianceItems = items;
+      },
+    });
+  }
+
+  saveComplianceStatus(item: ComplianceAssessment): void {
+    this.api.updateComplianceItem(item.AssessmentId, {
+      ComplianceStatus: item.ComplianceStatus,
+      Notes: item.Notes,
+    }).subscribe();
+  }
+
+  loadRisks(): void {
+    this.activeTab = 'risks';
+    if (!this.rfp) return;
+    this.api.getRiskRadar(this.rfp.RfpId).subscribe({
+      next: (radar) => {
+        this.riskRadar = radar;
+      },
+    });
+  }
+
+  sendCopilotMessage(): void {
+    if (!this.copilotInput.trim() || !this.rfp) return;
+    const msg = this.copilotInput.trim();
+    this.copilotMessages.push({ role: 'user', content: msg });
+    this.copilotInput = '';
+
+    this.api.chatCopilot(this.rfp.RfpId, msg, this.copilotMessages).subscribe({
+      next: (res) => {
+        this.copilotMessages.push({ role: 'assistant', content: res.reply });
+      },
+    });
+  }
+
+  sendQuickPrompt(promptText: string): void {
+    this.copilotInput = promptText;
+    this.sendCopilotMessage();
+  }
+
+  toggleWorkflowModal(): void {
+    this.showWorkflowModal = !this.showWorkflowModal;
+    if (this.showWorkflowModal && this.rfp) {
+      this.api.getWorkflowStatus(this.rfp.RfpId).subscribe({
+        next: (status) => {
+          this.workflowStatus = status;
+        },
+      });
+    }
+  }
+
+  triggerWorkflow(): void {
+    if (!this.rfp) return;
+    this.isWorkflowRunning = true;
+
+    this.api.startWorkflow(this.rfp.RfpId).subscribe({
+      next: (status) => {
+        this.workflowStatus = status;
+        this.isWorkflowRunning = false;
+      },
+      error: () => {
+        this.isWorkflowRunning = false;
+      },
+    });
+  }
+
+  onFileSelected(event: any): void {
+    const file = event.target.files?.[0];
+    if (!file || !this.rfp) return;
+
+    this.api.ingestDocument(this.rfp.RfpId, file).subscribe({
+      next: () => {
+        this.loadRFP(this.rfp!.RfpId);
+      },
+    });
+  }
+
+  getStatusBadge(status: string): string {
+    switch (status) {
+      case 'Draft': return 'badge-draft';
+      case 'In Review': return 'badge-review';
+      case 'Approved': return 'badge-approved';
+      default: return 'badge-draft';
+    }
+  }
+
+  getQuestionStatus(q: RFPQuestion): string {
+    if (!q.response) return 'dot-draft';
+    if (q.response.Status === 'Approved') return 'dot-approved';
+    if (q.response.Status === 'In Review') return 'dot-review';
+    return 'dot-draft';
+  }
+
+  getEvidenceBadgeClass(status?: string): string {
+    switch (status) {
+      case 'Fully Supported': return 'badge-approved';
+      case 'Partially Supported': return 'badge-review';
+      case 'Requires Human Review': return 'badge-draft';
+      case 'Unsupported': return 'badge-rejected';
+      default: return 'badge-draft';
+    }
+  }
+
+  getRiskSeverityClass(severity: string): string {
+    switch (severity) {
+      case 'High': return 'badge-approved';
+      case 'Medium': return 'badge-review';
       default: return 'badge-draft';
     }
   }

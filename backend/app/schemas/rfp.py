@@ -178,6 +178,13 @@ class ResponseLibraryCreate(BaseModel):
     SourceRfpId: Optional[int] = None
 
 
+class ResponseLibraryUpdate(BaseModel):
+    Question: Optional[str] = Field(default=None, min_length=3)
+    Answer: Optional[str] = Field(default=None, min_length=3)
+    Category: Optional[str] = None
+    Technology: Optional[str] = None
+
+
 class LibrarySearchResponse(BaseModel):
     library_id: int
     question: str
@@ -194,6 +201,11 @@ class AIGenerateDraftRequest(BaseModel):
 class AIGenerateDraftResponse(BaseModel):
     draft_text: str
     confidence_score: float
+    evidence_status: Optional[str] = "Partially Supported"
+    sources: List[dict] = []
+    why_this_answer: Optional[str] = ""
+    unsupported_claims: List[str] = []
+    missing_information: List[str] = []
     citations: List[dict] = []
     status: str
     is_ai_generated: bool
@@ -224,3 +236,162 @@ class AnalyticsResponse(BaseModel):
     total_approved_responses: Optional[int] = None
     total_library_entries: Optional[int] = None
     overall_approval_rate: Optional[float] = None
+
+
+# =============================================================================
+# RFP 2.0 Schemas: Evidence, Risk, Compliance, Quality, Copilot, Workflows
+# =============================================================================
+
+class EvidenceSourceItem(BaseModel):
+    document_id: Optional[int] = None
+    document_name: str
+    page: Optional[int] = None
+    section: Optional[str] = None
+    excerpt: str
+    confidence_score: float
+
+
+class EvidenceAnalysisResponse(BaseModel):
+    evidence_status: str  # Fully Supported, Partially Supported, Unsupported, Requires Human Review
+    confidence_score: float
+    sources: List[EvidenceSourceItem] = []
+    why_this_answer: str
+    unsupported_claims: List[str] = []
+    missing_information: List[str] = []
+
+
+class AnswerImprovementRequest(BaseModel):
+    instructions: Optional[str] = None
+
+
+class AnswerQualityAuditResponse(BaseModel):
+    overall_score: float  # 0 to 100
+    relevance_score: float
+    completeness_score: float
+    clarity_score: float
+    evidence_coverage_score: float
+    alignment_score: float
+    unsupported_claims: List[str] = []
+    missing_keywords: List[str] = []
+    suggestions: List[str] = []
+    suggested_improved_text: Optional[str] = None
+
+
+class ComplianceAssessmentResponse(BaseModel):
+    AssessmentId: int
+    RfpId: int
+    QuestionId: Optional[int] = None
+    RequirementId: str
+    RequirementDescription: str
+    Category: Optional[str] = None
+    ComplianceStatus: str
+    EvidenceSource: Optional[str] = None
+    Confidence: float
+    AssignedTeamMember: Optional[str] = None
+    Reviewer: Optional[str] = None
+    Notes: Optional[str] = None
+    CreatedDate: datetime
+    UpdatedDate: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ComplianceAssessmentUpdate(BaseModel):
+    ComplianceStatus: Optional[str] = None
+    AssignedTeamMember: Optional[str] = None
+    Reviewer: Optional[str] = None
+    Notes: Optional[str] = None
+    EvidenceSource: Optional[str] = None
+
+
+class RiskAssessmentResponse(BaseModel):
+    RiskId: int
+    RfpId: int
+    RiskDescription: str
+    Severity: str
+    Category: str
+    SupportingRfpText: Optional[str] = None
+    SourceLocation: Optional[str] = None
+    Explanation: str
+    RecommendedAction: str
+    Status: str
+    CreatedDate: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RiskRadarOverview(BaseModel):
+    rfp_id: int
+    overall_risk_score: float  # 0-100 (lower is safer)
+    high_risk_count: int
+    medium_risk_count: int
+    low_risk_count: int
+    category_breakdown: dict = {}
+    risks: List[RiskAssessmentResponse] = []
+
+
+class DocumentKnowledgeResponse(BaseModel):
+    DocumentId: int
+    RfpId: Optional[int] = None
+    FileName: str
+    FileType: str
+    Department: Optional[str] = None
+    Status: str
+    TotalChunks: int
+    FileSizeBytes: int
+    UploadedDate: datetime
+    ExpiresDate: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CopilotChatRequest(BaseModel):
+    message: str
+    conversation_history: List[dict] = []  # [{role: "user"|"assistant", content: str}]
+
+
+class CopilotChatResponse(BaseModel):
+    reply: str
+    suggested_followups: List[str] = []
+    references: List[dict] = []
+
+
+class WorkflowRunResponse(BaseModel):
+    RunId: int
+    RfpId: int
+    CurrentStep: int
+    StepName: str
+    Status: str
+    StepsData: Optional[dict] = None
+    ErrorMessage: Optional[str] = None
+    StartedDate: datetime
+    CompletedDate: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuditLogResponse(BaseModel):
+    LogId: int
+    UserId: Optional[int] = None
+    Action: str
+    Resource: str
+    ResourceId: Optional[str] = None
+    Details: Optional[dict] = None
+    IpAddress: Optional[str] = None
+    Timestamp: datetime
+    user_display_name: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NotificationResponse(BaseModel):
+    NotificationId: int
+    UserId: int
+    Title: str
+    Message: str
+    Type: str
+    IsRead: bool
+    Link: Optional[str] = None
+    CreatedDate: datetime
+
+    model_config = ConfigDict(from_attributes=True)

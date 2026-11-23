@@ -11,10 +11,25 @@ export interface RFP {
 }
 
 export interface ApplicationUser {
-  UserId: number;
-  DisplayName: string;
-  Email: string;
-  Role: string;
+  user_id?: number;
+  UserId?: number;
+  display_name?: string;
+  DisplayName?: string;
+  email: string;
+  Email?: string;
+  role: 'Company Manager' | 'Proposal Staff' | 'Reviewer' | 'Admin' | string;
+  Role?: string;
+  company?: string;
+  Company?: string;
+  auth_provider?: string;
+  avatar_url?: string;
+  is_new_user?: boolean;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: ApplicationUser;
 }
 
 export interface RFPQuestion {
@@ -27,8 +42,43 @@ export interface RFPQuestion {
   AssignedTo?: number;
   assigned_user?: ApplicationUser;
   CreatedDate: string;
-  // Optional client-side loaded response
   response?: RFPResponse;
+}
+
+export interface EvidenceSourceItem {
+  source_type: 'document' | 'library' | string;
+  document_id?: number;
+  document_name: string;
+  page: number;
+  section: string;
+  excerpt: string;
+  confidence_score: number;
+}
+
+export interface EvidenceAnalysisResponse {
+  question_id: number;
+  rfp_id: number;
+  evidence_status: 'Fully Supported' | 'Partially Supported' | 'Unsupported' | 'Requires Human Review' | string;
+  confidence_score: number;
+  sources: EvidenceSourceItem[];
+  why_this_answer: string;
+  unsupported_claims: string[];
+  missing_information: string[];
+  suggested_draft?: string;
+}
+
+export interface AnswerQualityAudit {
+  relevance_score: number;
+  completeness_score: number;
+  clarity_score: number;
+  evidence_coverage_score: number;
+  requirement_alignment_score: number;
+  overall_score: number;
+  score_breakdown: Record<string, number>;
+  improvement_suggestions: string[];
+  missing_keywords: string[];
+  unsupported_statements: string[];
+  suggested_rewritten_answer?: string;
 }
 
 export interface RFPResponse {
@@ -43,6 +93,15 @@ export interface RFPResponse {
   ApprovedDate?: string;
   approver?: ApplicationUser;
   versions?: ResponseVersion[];
+  // 2.0 Enterprise Intelligence fields
+  EvidenceStatus?: string;
+  ConfidenceScore?: number;
+  SourceCitations?: any[];
+  WhyThisAnswer?: string;
+  UnsupportedClaims?: string[];
+  MissingInformation?: string[];
+  QualityScore?: number;
+  QualityAudit?: AnswerQualityAudit;
 }
 
 export interface ResponseVersion {
@@ -76,11 +135,12 @@ export interface LibrarySearchResult {
 export interface AIGenerateResponse {
   draft_text: string;
   confidence_score: number;
-  citations: Array<{
-    library_id: number;
-    category?: string;
-    confidence_score: number;
-  }>;
+  evidence_status?: string;
+  sources?: EvidenceSourceItem[];
+  why_this_answer?: string;
+  unsupported_claims?: string[];
+  missing_information?: string[];
+  citations?: any[];
   status: string;
   is_ai_generated: boolean;
   saved_response?: RFPResponse;
@@ -104,4 +164,99 @@ export interface AnalyticsData {
   total_approved_responses?: number;
   total_library_entries?: number;
   overall_approval_rate?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Enterprise 2.0 Feature Models
+// ---------------------------------------------------------------------------
+
+export interface ComplianceAssessment {
+  AssessmentId: number;
+  RfpId: number;
+  QuestionId?: number;
+  RequirementIdStr: string;
+  RequirementDescription: string;
+  Category: string;
+  ComplianceStatus: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | 'Needs Review' | string;
+  ConfidenceScore: number;
+  EvidenceSource?: string;
+  AssignedTo?: string;
+  Reviewer?: string;
+  Notes?: string;
+  LastUpdated?: string;
+}
+
+export interface RiskAssessment {
+  RiskId: number;
+  RfpId: number;
+  Category: string;
+  Severity: 'High' | 'Medium' | 'Low' | string;
+  RiskDescription: string;
+  SupportingRfpText?: string;
+  SourcePage?: number;
+  Explanation?: string;
+  RecommendedAction?: string;
+}
+
+export interface RiskRadarOverview {
+  rfp_id: number;
+  overall_risk_score: number;
+  overall_risk_level: string;
+  high_risk_count: number;
+  medium_risk_count: number;
+  low_risk_count: number;
+  risks_by_category: Record<string, number>;
+  risks: RiskAssessment[];
+  recommended_mitigations: string[];
+}
+
+export interface DocumentKnowledgeItem {
+  DocumentId: number;
+  RfpId?: number;
+  FileName: string;
+  FileType: string;
+  Department?: string;
+  Status: 'Uploaded' | 'Processing' | 'Indexed' | 'Failed' | string;
+  ChunkCount: number;
+  UploadedDate: string;
+  ExpirationDate?: string;
+}
+
+export interface CopilotChatResponse {
+  reply: string;
+  sources: Array<{ document_name: string; excerpt: string; page?: number }>;
+  suggested_followups: string[];
+}
+
+export interface WorkflowRunStatus {
+  RunId: number;
+  RfpId: number;
+  CurrentStep: number;
+  StepName: string;
+  Status: 'Pending' | 'Processing' | 'Completed' | 'Failed' | 'Paused' | string;
+  StepProgress: Record<string, any>;
+  Logs?: string[];
+  StartedAt?: string;
+  CompletedAt?: string;
+}
+
+export interface AuditLogItem {
+  LogId: number;
+  RfpId?: number;
+  UserId?: number;
+  Action: string;
+  EntityType?: string;
+  EntityId?: number;
+  Details?: Record<string, any>;
+  Timestamp: string;
+}
+
+export interface NotificationItem {
+  NotificationId: number;
+  UserId?: number;
+  Title: string;
+  Message: string;
+  Type: 'info' | 'success' | 'warning' | 'risk' | string;
+  IsRead: boolean;
+  CreatedAt: string;
 }

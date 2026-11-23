@@ -10,6 +10,15 @@ import {
   LibrarySearchResult,
   AIGenerateResponse,
   AnalyticsData,
+  EvidenceAnalysisResponse,
+  AnswerQualityAudit,
+  ComplianceAssessment,
+  RiskRadarOverview,
+  DocumentKnowledgeItem,
+  CopilotChatResponse,
+  WorkflowRunStatus,
+  AuditLogItem,
+  NotificationItem,
 } from '../models/rfp.model';
 
 @Injectable({
@@ -71,7 +80,7 @@ export class ApiService {
     });
   }
 
-  // --- AI Drafting (Phase 3) ---
+  // --- AI Drafting ---
   generateAIDraft(questionId: number, contextNotes?: string): Observable<AIGenerateResponse> {
     return this.http.post<AIGenerateResponse>(
       `${this.baseUrl}/questions/${questionId}/generate-draft`,
@@ -79,7 +88,7 @@ export class ApiService {
     );
   }
 
-  // --- Responses & Workflow (Phase 4) ---
+  // --- Responses & Workflow ---
   getResponseForQuestion(questionId: number): Observable<RFPResponse> {
     return this.http.get<RFPResponse>(`${this.baseUrl}/questions/${questionId}/response`);
   }
@@ -138,7 +147,15 @@ export class ApiService {
     return this.http.post<ResponseLibraryItem>(`${this.baseUrl}/library`, entry);
   }
 
-  // --- Analytics & Export (Phase 5) ---
+  updateLibraryEntry(libraryId: number, entry: Partial<ResponseLibraryItem>): Observable<ResponseLibraryItem> {
+    return this.http.put<ResponseLibraryItem>(`${this.baseUrl}/library/${libraryId}`, entry);
+  }
+
+  deleteLibraryEntry(libraryId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/library/${libraryId}`);
+  }
+
+  // --- Analytics & Export ---
   getAnalytics(rfpId?: number): Observable<AnalyticsData> {
     const url = rfpId ? `${this.baseUrl}/analytics?rfp_id=${rfpId}` : `${this.baseUrl}/analytics`;
     return this.http.get<AnalyticsData>(url);
@@ -154,5 +171,66 @@ export class ApiService {
 
   getExportPdfUrl(rfpId: number): string {
     return `${this.baseUrl}/export/${rfpId}/pdf`;
+  }
+
+  // =========================================================================
+  // 2.0 ENTERPRISE INTELLIGENCE ENDPOINTS
+  // =========================================================================
+
+  getEvidenceAnalysis(questionId: number): Observable<EvidenceAnalysisResponse> {
+    return this.http.get<EvidenceAnalysisResponse>(`${this.baseUrl}/questions/${questionId}/evidence`);
+  }
+
+  auditAnswerQuality(responseId: number): Observable<AnswerQualityAudit> {
+    return this.http.post<AnswerQualityAudit>(`${this.baseUrl}/responses/${responseId}/audit-quality`, {});
+  }
+
+  getComplianceMatrix(rfpId: number): Observable<ComplianceAssessment[]> {
+    return this.http.get<ComplianceAssessment[]>(`${this.baseUrl}/rfps/${rfpId}/compliance-matrix`);
+  }
+
+  updateComplianceItem(assessmentId: number, data: Partial<ComplianceAssessment>): Observable<ComplianceAssessment> {
+    return this.http.put<ComplianceAssessment>(`${this.baseUrl}/compliance/${assessmentId}`, data);
+  }
+
+  getRiskRadar(rfpId: number): Observable<RiskRadarOverview> {
+    return this.http.get<RiskRadarOverview>(`${this.baseUrl}/rfps/${rfpId}/risk-radar`);
+  }
+
+  getKnowledgeDocuments(rfpId?: number): Observable<DocumentKnowledgeItem[]> {
+    const url = rfpId ? `${this.baseUrl}/documents?rfp_id=${rfpId}` : `${this.baseUrl}/documents`;
+    return this.http.get<DocumentKnowledgeItem[]>(url);
+  }
+
+  uploadKnowledgeDocument(file: File, rfpId?: number, department?: string): Observable<DocumentKnowledgeItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (rfpId) formData.append('rfp_id', rfpId.toString());
+    if (department) formData.append('department', department);
+    return this.http.post<DocumentKnowledgeItem>(`${this.baseUrl}/documents/upload`, formData);
+  }
+
+  chatCopilot(rfpId: number, message: string, history: Array<{ role: string; content: string }> = []): Observable<CopilotChatResponse> {
+    return this.http.post<CopilotChatResponse>(`${this.baseUrl}/rfps/${rfpId}/copilot`, {
+      message,
+      history,
+    });
+  }
+
+  startWorkflow(rfpId: number): Observable<WorkflowRunStatus> {
+    return this.http.post<WorkflowRunStatus>(`${this.baseUrl}/rfps/${rfpId}/workflow/start`, {});
+  }
+
+  getWorkflowStatus(rfpId: number): Observable<WorkflowRunStatus> {
+    return this.http.get<WorkflowRunStatus>(`${this.baseUrl}/rfps/${rfpId}/workflow`);
+  }
+
+  getAuditLogs(rfpId?: number): Observable<AuditLogItem[]> {
+    const url = rfpId ? `${this.baseUrl}/audit-logs?rfp_id=${rfpId}` : `${this.baseUrl}/audit-logs`;
+    return this.http.get<AuditLogItem[]>(url);
+  }
+
+  getNotifications(): Observable<NotificationItem[]> {
+    return this.http.get<NotificationItem[]>(`${this.baseUrl}/notifications`);
   }
 }

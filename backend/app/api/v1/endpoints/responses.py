@@ -70,7 +70,12 @@ def generate_ai_draft_response(
     return AIGenerateDraftResponse(
         draft_text=ai_result["draft_text"],
         confidence_score=ai_result["confidence_score"],
-        citations=ai_result["citations"],
+        evidence_status=ai_result.get("evidence_status", "Partially Supported"),
+        sources=ai_result.get("sources", []),
+        why_this_answer=ai_result.get("why_this_answer", ""),
+        unsupported_claims=ai_result.get("unsupported_claims", []),
+        missing_information=ai_result.get("missing_information", []),
+        citations=ai_result.get("citations", []),
         status=resp.Status,
         is_ai_generated=resp.IsAIGenerated,
         saved_response=resp,

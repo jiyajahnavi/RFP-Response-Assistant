@@ -1,180 +1,272 @@
 /* ==========================================================================
-   SKETCH UI DESIGN SYSTEM & HAND-DRAWN COMPONENT STYLES
+   RFP RESPONSE ASSISTANT 2.0 — MONOCHROME BLACK & WHITE DESIGN SYSTEM
+   Luxury Monochrome Palette: Deepest Blacks, Rich Charcoals, Silvers, Pure Whites
+   Apple Pro / Minimalist Swiss Grid Glassmorphism
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Patrick+Hand&family=Neucha&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
-
 :root {
-  --sketch-ink: #212529;
-  --sketch-paper: #fffefb;
-  --sketch-paper-alt: #f8f6f0;
-  --sketch-blue: #2563eb;
-  --sketch-blue-light: #eff6ff;
-  --sketch-blue-border: #3b82f6;
-  --sketch-green: #15803d;
-  --sketch-green-light: #f0fdf4;
-  --sketch-amber: #b45309;
-  --sketch-amber-light: #fffbeb;
-  --sketch-red: #dc2626;
-  --sketch-red-light: #fef2f2;
-  --sketch-purple: #7c3aed;
-  --sketch-purple-light: #f5f3ff;
-  --sketch-shadow: 3px 4px 0px var(--sketch-ink);
-  --sketch-shadow-hover: 5px 6px 0px var(--sketch-ink);
-  --sketch-shadow-active: 1px 2px 0px var(--sketch-ink);
-  --sketch-border-radius-1: 255px 15px 225px 15px / 15px 225px 15px 255px;
-  --sketch-border-radius-2: 20px 255px 20px 25px / 225px 15px 225px 15px;
-  --sketch-border-radius-3: 255px 25px 225px 25px / 25px 225px 25px 255px;
+  /* Core Monochrome Palette */
+  --bg-primary: #050505;
+  --bg-secondary: #0a0a0a;
+  --bg-tertiary: #121212;
+  --bg-elevated: #1a1a1a;
+  --bg-surface: #222222;
+
+  /* Glassmorphism Panels (Black Glass) */
+  --glass-bg: rgba(14, 14, 14, 0.78);
+  --glass-bg-hover: rgba(24, 24, 24, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
+  --glass-border-focus: rgba(255, 255, 255, 0.5);
+  --glass-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.75);
+  --glass-blur: blur(24px);
+
+  /* Monochrome Accents & Greys */
+  --accent-white: #ffffff;
+  --accent-light-grey: #e5e5e5;
+  --accent-mid-grey: #a3a3a3;
+  --accent-dark-grey: #525252;
+  --accent-charcoal: #262626;
+
+  /* Semantic Greyscale Alerts (Strictly Black/White/Grey) */
+  --status-approved-bg: rgba(255, 255, 255, 0.12);
+  --status-approved-border: rgba(255, 255, 255, 0.28);
+  --status-approved-text: #ffffff;
+
+  --status-review-bg: rgba(255, 255, 255, 0.08);
+  --status-review-border: rgba(255, 255, 255, 0.18);
+  --status-review-text: #d4d4d4;
+
+  --status-alert-bg: rgba(255, 255, 255, 0.05);
+  --status-alert-border: rgba(255, 255, 255, 0.15);
+  --status-alert-text: #a3a3a3;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Text Colors */
+  --text-main: #ffffff;
+  --text-muted: #a3a3a3;
+  --text-dim: #737373;
+  --text-faint: #404040;
+  --text-inverse: #000000;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.15s var(--ease-apple);
+  --transition-normal: 0.25s var(--ease-apple);
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
-}
-
-body.sketch-bg {
-  background-color: #f7f4ed !important;
-  background-image: 
-    radial-gradient(#e5dec9 1px, transparent 1px),
-    radial-gradient(#e5dec9 1px, #f7f4ed 1px) !important;
-  background-size: 24px 24px !important;
-  background-position: 0 0, 12px 12px !important;
-  color: var(--sketch-ink) !important;
-  font-family: 'Patrick Hand', 'Neucha', -apple-system, sans-serif !important;
-  font-size: 17px !important;
-  line-height: 1.5 !important;
   margin: 0;
   padding: 0;
 }
 
-/* Headings font */
-h1, h2, h3, h4, h5, h6, .sketch-title {
-  font-family: 'Architects Daughter', 'Patrick Hand', cursive !important;
-  color: var(--sketch-ink) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.5px;
+html, body {
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Hand-drawn Sketchy Cards */
-.sketch-card {
-  background: var(--sketch-paper) !important;
-  border: 2px solid var(--sketch-ink) !important;
-  border-radius: var(--sketch-border-radius-1) !important;
-  box-shadow: var(--sketch-shadow) !important;
-  padding: 20px;
-  transition: all 0.15s ease-in-out;
-  position: relative;
+body.enterprise-dark {
+  background: radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.03) 0%, transparent 40%),
+              radial-gradient(circle at 90% 90%, rgba(255, 255, 255, 0.02) 0%, transparent 45%),
+              var(--bg-primary);
+  background-attachment: fixed;
 }
 
-.sketch-card:hover {
-  transform: translate(-1px, -2px);
-  box-shadow: var(--sketch-shadow-hover) !important;
+/* Scrollbars in Pure Monotone */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
 }
 
-/* Hand-drawn Buttons */
-.btn-sketch {
-  font-family: 'Architects Daughter', cursive !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  border: 2px solid var(--sketch-ink) !important;
-  border-radius: var(--sketch-border-radius-2) !important;
-  box-shadow: var(--sketch-shadow) !important;
-  padding: 8px 18px !important;
-  cursor: pointer;
-  transition: all 0.12s ease;
+/* Glass Card */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+  transition: all var(--transition-normal);
+}
+
+.glass-panel:hover {
+  border-color: var(--glass-border-hover);
+}
+
+/* Reusable Black & White Buttons */
+.btn-enterprise {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  text-decoration: none !important;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+  white-space: nowrap;
 }
 
-.btn-sketch:hover {
-  transform: translate(-1px, -2px);
-  box-shadow: var(--sketch-shadow-hover) !important;
+.btn-enterprise:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
-.btn-sketch:active {
-  transform: translate(2px, 2px);
-  box-shadow: var(--sketch-shadow-active) !important;
+/* Primary Button: Solid Pure White on Pure Black with Subtle Shadow */
+.btn-enterprise-primary {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  box-shadow: 0 4px 16px 0 rgba(255, 255, 255, 0.18);
+}
+.btn-enterprise-primary:hover {
+  background: #e5e5e5;
+  border-color: #e5e5e5;
+  box-shadow: 0 6px 22px 0 rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
 }
 
-.btn-sketch-primary {
-  background-color: #fde047 !important; /* Pencil highlighter yellow */
-  color: var(--sketch-ink) !important;
+/* Violet/Alternate Button now Silver/Charcoal Solid */
+.btn-enterprise-violet {
+  background: #262626;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.5);
+}
+.btn-enterprise-violet:hover {
+  background: #333333;
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
-.btn-sketch-secondary {
-  background-color: #e2e8f0 !important;
-  color: var(--sketch-ink) !important;
+/* Secondary Button: Translucent Charcoal Glass */
+.btn-enterprise-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+}
+.btn-enterprise-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
 
-.btn-sketch-blue {
-  background-color: #bae6fd !important;
-  color: #0369a1 !important;
+/* Danger Button: Subtle Dark Outline */
+.btn-enterprise-danger {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e5e5e5;
+}
+.btn-enterprise-danger:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
 }
 
-.btn-sketch-green {
-  background-color: #bbf7d0 !important;
-  color: #14532d !important;
-}
-
-.btn-sketch-red {
-  background-color: #fecaca !important;
-  color: #991b1b !important;
-}
-
-.btn-sketch-purple {
-  background-color: #e9d5ff !important;
-  color: #581c87 !important;
-}
-
-/* Hand-drawn Sketchy Input & Textarea */
-.sketch-input, .sketch-textarea, .sketch-select {
-  font-family: 'Patrick Hand', cursive !important;
-  font-size: 17px !important;
-  background-color: #ffffff !important;
-  border: 2px solid var(--sketch-ink) !important;
-  border-radius: var(--sketch-border-radius-3) !important;
-  box-shadow: 2px 2px 0px var(--sketch-ink) !important;
-  padding: 10px 14px !important;
-  outline: none;
-  width: 100%;
-  color: var(--sketch-ink) !important;
-}
-
-.sketch-input:focus, .sketch-textarea:focus, .sketch-select:focus {
-  border-color: #0284c7 !important;
-  box-shadow: 3px 4px 0px #0284c7 !important;
-  transform: translate(-1px, -1px);
-}
-
-/* Sketchy Badges & Status Pills */
-.sketch-badge {
-  font-family: 'Architects Daughter', cursive !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  border: 1.5px solid var(--sketch-ink) !important;
-  border-radius: var(--sketch-border-radius-1) !important;
-  padding: 3px 10px !important;
-  display: inline-block;
-  box-shadow: 1px 2px 0px var(--sketch-ink) !important;
+/* Badges - Strictly Black & White Shades */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.725rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+  border: 1px solid transparent;
 }
 
-.badge-draft { background-color: #f3f4f6 !important; color: #374151 !important; }
-.badge-inreview { background-color: #fef08a !important; color: #854d0e !important; }
-.badge-approved { background-color: #bbf7d0 !important; color: #166534 !important; }
-.badge-rejected { background-color: #fecaca !important; color: #991b1b !important; }
+.badge-draft {
+  background: rgba(255, 255, 255, 0.05);
+  color: #a3a3a3;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.badge-review {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e5e5;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.badge-approved {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 700;
+}
+.badge-rejected {
+  background: rgba(255, 255, 255, 0.04);
+  color: #737373;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.badge-cyan, .badge-violet {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
 
-/* Sketchy Tape / Pin Accent Effect */
-.sketch-tape {
-  position: absolute;
-  top: -10px;
-  left: 20px;
-  width: 70px;
-  height: 20px;
-  background-color: rgba(254, 240, 138, 0.7);
-  border: 1px dashed rgba(161, 98, 7, 0.5);
-  transform: rotate(-3deg);
-  pointer-events: none;
+/* Inputs & Form Controls */
+.input-enterprise {
+  width: 100%;
+  background: rgba(18, 18, 18, 0.75);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 9px 14px;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  transition: all var(--transition-fast);
+}
+
+.input-enterprise:focus {
+  outline: none;
+  border-color: var(--glass-border-focus);
+  background: rgba(24, 24, 24, 0.95);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+.input-enterprise::placeholder {
+  color: var(--text-dim);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s var(--ease-apple) forwards;
 }
