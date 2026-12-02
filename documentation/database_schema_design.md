@@ -3,7 +3,7 @@
 **Project:** RFP Response Assistant  
 **Target RDBMS:** MySQL 8.0+ (`InnoDB`, `utf8mb4_unicode_ci`) & SQLite 3 (local dev / testing)  
 **ORM Layer:** SQLAlchemy 2.0 (`backend/app/models/entities.py`) + Alembic (`backend/alembic/`)  
-**SQL Scripts:** [`database/complete_schema.sql`](../database/complete_schema.sql), [`database/seed_data.sql`](../database/seed_data.sql)
+**SQL Scripts:** [`database/run_all.sql`](../database/run_all.sql) (modular scripts [`00_database_init.sql`](../database/00_database_init.sql) through [`12_drop_all_tables.sql`](../database/12_drop_all_tables.sql))
 
 ---
 
