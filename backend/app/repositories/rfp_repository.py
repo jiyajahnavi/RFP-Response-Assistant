@@ -2,7 +2,7 @@ import logging
 from typing import List, Optional
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select, func
-from app.models.entities import RFP, RFPQuestion, ApplicationUser
+from app.models.entities import RFP, RFPQuestion, RFPResponse, ApplicationUser
 
 logger = logging.getLogger("rfp_assistant.repositories.rfp")
 
@@ -24,6 +24,23 @@ class RFPRepository:
             select(RFP)
             .options(
                 selectinload(RFP.questions).selectinload(RFPQuestion.assigned_user)
+            )
+            .where(RFP.RfpId == rfp_id)
+        )
+        return self.db.scalars(query).first()
+
+    def get_with_responses(self, rfp_id: int) -> Optional[RFP]:
+        """
+        Fetch an RFP with eager-loaded questions, responses, assigned users, and approvers.
+        Prevents N+1 queries during analytics, exports, and autonomous workflows (O(1) DB round-trips).
+        """
+        query = (
+            select(RFP)
+            .options(
+                selectinload(RFP.questions).selectinload(RFPQuestion.assigned_user),
+                selectinload(RFP.questions)
+                .selectinload(RFPQuestion.responses)
+                .selectinload(RFPResponse.approver),
             )
             .where(RFP.RfpId == rfp_id)
         )
@@ -81,12 +98,23 @@ class RFPRepository:
         return question
 
     def create_questions_batch(self, questions: List[RFPQuestion]) -> List[RFPQuestion]:
-        """Add multiple questions in batch."""
+        """
+        Add multiple questions in batch using flush + single batch SELECT
+        to eliminate O(Q) N+1 refresh queries after commit.
+        """
+        if not questions:
+            return []
         self.db.add_all(questions)
+        self.db.flush()
+        created_ids = [q.QuestionId for q in questions]
         self.db.commit()
-        for q in questions:
-            self.db.refresh(q)
-        return questions
+        query = (
+            select(RFPQuestion)
+            .options(selectinload(RFPQuestion.assigned_user))
+            .where(RFPQuestion.QuestionId.in_(created_ids))
+            .order_by(RFPQuestion.Sequence)
+        )
+        return list(self.db.scalars(query).all())
 
     def update_question(self, question: RFPQuestion) -> RFPQuestion:
         """Update an existing question."""

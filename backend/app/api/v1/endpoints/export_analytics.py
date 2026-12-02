@@ -1,11 +1,8 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status, HTTPException
+from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
-
-from app.core.database import get_db
-from app.schemas.rfp import AnalyticsResponse, ErrorDetail
-from app.services.workflow_service import ExportAnalyticsService
+from app.core.dependencies import ExportAnalyticsServiceDep
+from app.schemas.rfp import AnalyticsResponse
 
 router = APIRouter()
 
@@ -17,10 +14,9 @@ router = APIRouter()
     description="Retrieves progress metrics, SLA status, completion percentage, and category breakdown.",
 )
 def get_analytics(
+    service: ExportAnalyticsServiceDep,
     rfp_id: Optional[int] = Query(None, description="Optional RFP ID for specific proposal analytics"),
-    db: Session = Depends(get_db),
 ):
-    service = ExportAnalyticsService(db)
     return service.get_analytics(rfp_id=rfp_id)
 
 
@@ -31,9 +27,8 @@ def get_analytics(
 )
 def export_rfp_docx(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: ExportAnalyticsServiceDep,
 ):
-    service = ExportAnalyticsService(db)
     file_stream = service.export_docx(rfp_id)
     filename = f"RFP_{rfp_id}_Proposal_Package.docx"
     return StreamingResponse(
@@ -50,9 +45,8 @@ def export_rfp_docx(
 )
 def export_rfp_xlsx(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: ExportAnalyticsServiceDep,
 ):
-    service = ExportAnalyticsService(db)
     file_stream = service.export_xlsx(rfp_id)
     filename = f"RFP_{rfp_id}_Questionnaire.xlsx"
     return StreamingResponse(
@@ -69,9 +63,8 @@ def export_rfp_xlsx(
 )
 def export_rfp_pdf(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: ExportAnalyticsServiceDep,
 ):
-    service = ExportAnalyticsService(db)
     file_stream = service.export_pdf(rfp_id)
     filename = f"RFP_{rfp_id}_Proposal_Package.pdf"
     return StreamingResponse(

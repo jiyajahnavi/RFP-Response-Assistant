@@ -1,45 +1,32 @@
 import io
+import logging
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
-from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from typing import Any, Dict, List, Optional
 
 import docx
 from docx.shared import Inches, Pt, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
-
 import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
-
-from reportlab.lib.pagesizes import letter
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
-    Table,
-    TableStyle,
-    HRFlowable,
-)
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
+from app.core.exceptions import DomainValidationException, EntityNotFoundException
 from app.models.entities import (
+    ApplicationUser,
+    QuestionStatus,
     RFP,
     RFPQuestion,
     RFPResponse,
-    ResponseVersion,
     ResponseLibrary,
-    ApplicationUser,
     ResponseStatus,
-    RfpStatus,
-    QuestionStatus,
+    ResponseVersion,
 )
-from app.core.exceptions import EntityNotFoundException, DomainValidationException
-
-import logging
+from app.repositories.rfp_repository import RFPRepository
+from app.repositories.workflow_repository import ResponseRepository
 
 logger = logging.getLogger("rfp_assistant.services.workflow_export")
 
@@ -50,8 +37,21 @@ class WorkflowService:
     State Machine: Draft -> In Review -> Approved -> Rejected
     """
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        response_repo: Optional[ResponseRepository] = None,
+        rfp_repo: Optional[RFPRepository] = None,
+    ):
         self.db = db
+        self.response_repo = response_repo or ResponseRepository(db)
+        self.rfp_repo = rfp_repo or RFPRepository(db)
+
+    def get_response_for_question(self, question_id: int) -> Optional[RFPResponse]:
+        question = self.rfp_repo.get_question_by_id(question_id)
+        if not question:
+            raise EntityNotFoundException("RFPQuestion", question_id)
+        return self.response_repo.get_response_by_question_id(question_id)
 
     def get_or_create_response(
         self,
@@ -64,14 +64,11 @@ class WorkflowService:
         Creates or returns response for a question.
         Enforces: Responses start in 'Draft'.
         """
-        question = self.db.get(RFPQuestion, question_id)
+        question = self.rfp_repo.get_question_by_id(question_id)
         if not question:
             raise EntityNotFoundException("RFPQuestion", question_id)
 
-        # Check existing response
-        stmt = select(RFPResponse).where(RFPResponse.QuestionId == question_id)
-        existing = self.db.scalars(stmt).first()
-
+        existing = self.response_repo.get_response_by_question_id(question_id)
         if existing:
             return existing
 
@@ -85,10 +82,8 @@ class WorkflowService:
             UpdatedDate=now,
         )
         self.db.add(response)
-        self.db.commit()
-        self.db.refresh(response)
+        self.db.flush()
 
-        # Create Initial Version 1
         initial_version = ResponseVersion(
             ResponseId=response.ResponseId,
             ResponseText=initial_text,
@@ -98,7 +93,6 @@ class WorkflowService:
         )
         self.db.add(initial_version)
 
-        # Update question status if pending
         if question.Status == QuestionStatus.PENDING.value:
             question.Status = QuestionStatus.ANSWERED.value
 
@@ -115,18 +109,14 @@ class WorkflowService:
         """
         Update response text, increment version number, and record immutable audit trail.
         """
-        response = self.db.get(RFPResponse, response_id)
+        response = self.response_repo.get_response_by_id(response_id)
         if not response:
             raise EntityNotFoundException("RFPResponse", response_id)
 
         if response.ResponseText == new_text:
             return response
 
-        # Query current maximum version
-        max_v_stmt = select(func.max(ResponseVersion.VersionNumber)).where(
-            ResponseVersion.ResponseId == response_id
-        )
-        current_max_ver = self.db.scalar(max_v_stmt) or 0
+        current_max_ver = self.response_repo.get_max_version_number(response_id)
         new_version_num = current_max_ver + 1
 
         now = datetime.now(timezone.utc)
@@ -134,7 +124,6 @@ class WorkflowService:
         response.UpdatedBy = user_id
         response.UpdatedDate = now
 
-        # Record immutable audit version
         version_entry = ResponseVersion(
             ResponseId=response_id,
             ResponseText=new_text,
@@ -160,11 +149,10 @@ class WorkflowService:
         Rejected -> Draft OR In Review
         Approved -> In Review (re-opening for edits)
         """
-        response = self.db.get(RFPResponse, response_id)
+        response = self.response_repo.get_response_by_id(response_id)
         if not response:
             raise EntityNotFoundException("RFPResponse", response_id)
 
-        current = response.Status
         target = target_status.title() if target_status else ""
 
         valid_statuses = [
@@ -179,19 +167,15 @@ class WorkflowService:
 
         now = datetime.now(timezone.utc)
 
-        # Validate reviewer if user_id supplied
         if reviewer_id:
             reviewer = self.db.get(ApplicationUser, reviewer_id)
             if not reviewer:
                 raise EntityNotFoundException("ApplicationUser", reviewer_id)
 
-        # Enforce transitions
         if target == ResponseStatus.APPROVED.value:
             response.Status = ResponseStatus.APPROVED.value
             response.ApprovedBy = reviewer_id
             response.ApprovedDate = now
-
-            # Question marks as Reviewed
             if response.question:
                 response.question.Status = QuestionStatus.REVIEWED.value
         elif target == ResponseStatus.REJECTED.value:
@@ -222,7 +206,7 @@ class WorkflowService:
         Promotion Gate Business Invariant:
         ONLY Approved responses can be stored into ResponseLibrary.
         """
-        response = self.db.get(RFPResponse, response_id)
+        response = self.response_repo.get_response_by_id(response_id)
         if not response:
             raise EntityNotFoundException("RFPResponse", response_id)
 
@@ -236,14 +220,7 @@ class WorkflowService:
         cat = category or (question.Category if question else "General")
         source_rfp_id = question.RfpId if question else None
 
-        # Check if already in library
-        existing = self.db.scalars(
-            select(ResponseLibrary).where(
-                ResponseLibrary.Question == q_text,
-                ResponseLibrary.Answer == response.ResponseText,
-            )
-        ).first()
-
+        existing = self.response_repo.find_library_entry_by_qa(q_text, response.ResponseText)
         if existing:
             return existing
 
@@ -255,55 +232,50 @@ class WorkflowService:
             SourceRfpId=source_rfp_id,
             CreatedDate=datetime.now(timezone.utc),
         )
-        self.db.add(library_entry)
-        self.db.commit()
-        self.db.refresh(library_entry)
-        return library_entry
+        return self.response_repo.create_library_entry(library_entry)
 
     def get_audit_trail(self, response_id: int) -> List[ResponseVersion]:
         """Fetch all immutable historical versions for a response."""
-        response = self.db.get(RFPResponse, response_id)
+        response = self.response_repo.get_response_by_id(response_id)
         if not response:
             raise EntityNotFoundException("RFPResponse", response_id)
-
-        stmt = (
-            select(ResponseVersion)
-            .where(ResponseVersion.ResponseId == response_id)
-            .order_by(ResponseVersion.VersionNumber.desc())
-        )
-        return list(self.db.scalars(stmt).all())
+        return self.response_repo.get_versions_for_response(response_id)
 
 
 class ExportAnalyticsService:
     """
     Analytics, SLA Metrics, and Export Services (Word, Excel, PDF).
+    Uses injected RFPRepository with eager loading to execute O(1) DB round-trips.
     """
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        rfp_repo: Optional[RFPRepository] = None,
+    ):
         self.db = db
+        self.rfp_repo = rfp_repo or RFPRepository(db)
 
     def get_analytics(self, rfp_id: Optional[int] = None) -> Dict[str, Any]:
         """
         Calculate proposal completion progress, status counts, SLA, and turnaround metrics.
         """
         if rfp_id:
-            rfp = self.db.get(RFP, rfp_id)
+            rfp = self.rfp_repo.get_with_responses(rfp_id)
             if not rfp:
                 raise EntityNotFoundException("RFP", rfp_id)
             questions = rfp.questions
             total_questions = len(questions)
 
-            status_distribution = {}
-            category_distribution = {}
+            status_distribution: Dict[str, int] = {}
+            category_distribution: Dict[str, int] = {}
             approved_count = 0
             answered_count = 0
 
             for q in questions:
-                # count categories
                 c = q.Category or "Uncategorized"
                 category_distribution[c] = category_distribution.get(c, 0) + 1
 
-                # inspect responses
                 if q.responses:
                     resp = q.responses[0]
                     status_distribution[resp.Status] = status_distribution.get(resp.Status, 0) + 1
@@ -315,7 +287,6 @@ class ExportAnalyticsService:
 
             completion_percentage = round((approved_count / total_questions * 100), 1) if total_questions > 0 else 0.0
 
-            # SLA check: days remaining until DueDate
             days_remaining = None
             is_overdue = False
             if rfp.DueDate:
@@ -340,7 +311,6 @@ class ExportAnalyticsService:
                 "is_overdue": is_overdue,
             }
         else:
-            # System-wide overall metrics
             total_rfps = self.db.scalar(select(func.count(RFP.RfpId))) or 0
             total_questions = self.db.scalar(select(func.count(RFPQuestion.QuestionId))) or 0
             total_responses = self.db.scalar(select(func.count(RFPResponse.ResponseId))) or 0
@@ -360,18 +330,17 @@ class ExportAnalyticsService:
 
     def export_docx(self, rfp_id: int) -> io.BytesIO:
         """Generate professionally styled Word (.docx) proposal package."""
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_with_responses(rfp_id)
         if not rfp:
             raise EntityNotFoundException("RFP", rfp_id)
 
         doc = docx.Document()
 
-        # Document Header
         title_p = doc.add_paragraph()
         run = title_p.add_run(f"PROPOSAL RESPONSE: {rfp.Title.upper()}")
         run.bold = True
         run.font.size = Pt(20)
-        run.font.color.rgb = RGBColor(15, 76, 129) # Classic Navy
+        run.font.color.rgb = RGBColor(15, 76, 129)
 
         sub_p = doc.add_paragraph()
         sub_run = sub_p.add_run(f"Prepared for: {rfp.CustomerName} | Date: {datetime.now().strftime('%B %d, %Y')}")
@@ -381,7 +350,6 @@ class ExportAnalyticsService:
 
         doc.add_paragraph("―" * 50)
 
-        # Overview Metadata
         meta_table = doc.add_table(rows=3, cols=2)
         meta_table.autofit = True
         data = [
@@ -397,7 +365,6 @@ class ExportAnalyticsService:
         doc.add_paragraph().add_run("1. Executive Summary & Questionnaire Matrix").bold = True
         doc.add_paragraph(rfp.Description or "This proposal addresses all technical, architectural, and commercial requirements outlined in the client's RFP questionnaire.")
 
-        # Questions & Responses Matrix
         for q in rfp.questions:
             q_header = doc.add_paragraph()
             q_header.paragraph_format.space_before = Pt(14)
@@ -409,7 +376,7 @@ class ExportAnalyticsService:
             resp_p.paragraph_format.left_indent = Inches(0.25)
             if q.responses:
                 resp = q.responses[0]
-                resp_run = resp_p.add_run(resp.ResponseText)
+                resp_p.add_run(resp.ResponseText)
                 meta_note = doc.add_paragraph()
                 meta_note.paragraph_format.left_indent = Inches(0.25)
                 note_run = meta_note.add_run(f"Status: {resp.Status} | Verified: {resp.ApprovedDate.strftime('%Y-%m-%d') if resp.ApprovedDate else 'Pending Approval'}")
@@ -426,7 +393,7 @@ class ExportAnalyticsService:
 
     def export_xlsx(self, rfp_id: int) -> io.BytesIO:
         """Generate formatted Excel (.xlsx) questionnaire workbook."""
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_with_responses(rfp_id)
         if not rfp:
             raise EntityNotFoundException("RFP", rfp_id)
 
@@ -434,7 +401,6 @@ class ExportAnalyticsService:
         ws = wb.active
         ws.title = "RFP Responses"
 
-        # Headers
         headers = ["Seq", "Category", "Question Text", "Response Text", "Status", "AI Draft", "Reviewed By", "Approval Date"]
         ws.append(headers)
 
@@ -470,7 +436,7 @@ class ExportAnalyticsService:
                 if r.ApprovedDate:
                     approval_date = r.ApprovedDate.strftime("%Y-%m-%d")
 
-            row_data = [
+            ws.append([
                 q.Sequence,
                 q.Category or "General",
                 q.QuestionText,
@@ -479,10 +445,8 @@ class ExportAnalyticsService:
                 is_ai,
                 reviewed_by,
                 approval_date,
-            ]
-            ws.append(row_data)
+            ])
 
-        # Style data rows & auto-size columns
         for row in ws.iter_rows(min_row=2, max_row=ws.max_row, min_col=1, max_col=len(headers)):
             for cell in row:
                 cell.border = border
@@ -504,7 +468,7 @@ class ExportAnalyticsService:
 
     def export_pdf(self, rfp_id: int) -> io.BytesIO:
         """Generate formatted PDF client proposal document using ReportLab."""
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_with_responses(rfp_id)
         if not rfp:
             raise EntityNotFoundException("RFP", rfp_id)
 
@@ -567,7 +531,7 @@ class ExportAnalyticsService:
         elements.append(Paragraph(f"PROPOSAL PACKAGE: {rfp.Title}", title_style))
         elements.append(Paragraph(
             f"Client: <b>{rfp.CustomerName}</b> &nbsp;|&nbsp; Due Date: <b>{rfp.DueDate.strftime('%Y-%m-%d') if rfp.DueDate else 'N/A'}</b> &nbsp;|&nbsp; Generated: <b>{datetime.now().strftime('%Y-%m-%d')}</b>",
-            subtitle_style
+            subtitle_style,
         ))
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CCCCCC"), spaceAfter=15))
 

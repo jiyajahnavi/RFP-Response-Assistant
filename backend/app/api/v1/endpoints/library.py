@@ -1,18 +1,13 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status, HTTPException
-from sqlalchemy.orm import Session
-from sqlalchemy import select
-
-from app.core.database import get_db
+from fastapi import APIRouter, Query, status, HTTPException
+from app.core.dependencies import AIServiceDep, ResponseRepositoryDep
 from app.models.entities import ResponseLibrary
 from app.schemas.rfp import (
     ResponseLibraryItem,
     ResponseLibraryCreate,
     ResponseLibraryUpdate,
     LibrarySearchResponse,
-    ErrorDetail,
 )
-from app.services.ai_service import AIService
 
 router = APIRouter()
 
@@ -24,16 +19,12 @@ router = APIRouter()
     description="Returns verified historical Q&A responses in the library.",
 )
 def list_library_entries(
+    response_repo: ResponseRepositoryDep,
     category: Optional[str] = Query(None, description="Filter by category"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
-    db: Session = Depends(get_db),
 ):
-    stmt = select(ResponseLibrary)
-    if category:
-        stmt = stmt.where(ResponseLibrary.Category == category)
-    stmt = stmt.offset(skip).limit(limit).order_by(ResponseLibrary.CreatedDate.desc())
-    return list(db.scalars(stmt).all())
+    return response_repo.list_library_entries(category=category, skip=skip, limit=limit)
 
 
 @router.post(
@@ -45,7 +36,7 @@ def list_library_entries(
 )
 def add_library_entry(
     entry_in: ResponseLibraryCreate,
-    db: Session = Depends(get_db),
+    response_repo: ResponseRepositoryDep,
 ):
     entry = ResponseLibrary(
         Question=entry_in.Question,
@@ -54,10 +45,7 @@ def add_library_entry(
         Technology=entry_in.Technology or "Standard",
         SourceRfpId=entry_in.SourceRfpId,
     )
-    db.add(entry)
-    db.commit()
-    db.refresh(entry)
-    return entry
+    return response_repo.create_library_entry(entry)
 
 
 @router.get(
@@ -67,12 +55,11 @@ def add_library_entry(
     description="Searches the response library using semantic vector similarity and keyword ranking.",
 )
 def search_library(
+    ai_service: AIServiceDep,
     q: str = Query(..., min_length=2, description="Search query string"),
     category: Optional[str] = Query(None, description="Category filter"),
     top_k: int = Query(5, ge=1, le=20),
-    db: Session = Depends(get_db),
 ):
-    ai_service = AIService(db)
     return ai_service.search_response_library(query=q, category=category, top_k=top_k)
 
 
@@ -85,9 +72,9 @@ def search_library(
 def update_library_entry(
     library_id: int,
     entry_in: ResponseLibraryUpdate,
-    db: Session = Depends(get_db),
+    response_repo: ResponseRepositoryDep,
 ):
-    entry = db.get(ResponseLibrary, library_id)
+    entry = response_repo.get_library_entry_by_id(library_id)
     if not entry:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -102,9 +89,7 @@ def update_library_entry(
     if entry_in.Technology is not None:
         entry.Technology = entry_in.Technology
 
-    db.commit()
-    db.refresh(entry)
-    return entry
+    return response_repo.update_library_entry(entry)
 
 
 @router.delete(
@@ -115,14 +100,13 @@ def update_library_entry(
 )
 def delete_library_entry(
     library_id: int,
-    db: Session = Depends(get_db),
+    response_repo: ResponseRepositoryDep,
 ):
-    entry = db.get(ResponseLibrary, library_id)
+    entry = response_repo.get_library_entry_by_id(library_id)
     if not entry:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Response library entry with ID {library_id} not found",
         )
-    db.delete(entry)
-    db.commit()
+    response_repo.delete_library_entry(entry)
     return None

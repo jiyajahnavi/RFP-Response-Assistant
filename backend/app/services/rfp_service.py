@@ -1,5 +1,5 @@
 import logging
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Union
 from sqlalchemy.orm import Session
 from app.repositories.rfp_repository import RFPRepository
 from app.models.entities import RFP, RFPQuestion, ApplicationUser
@@ -17,10 +17,14 @@ logger = logging.getLogger("rfp_assistant.services.rfp")
 
 
 class RFPService:
-    """Service layer handling RFP and Question business logic."""
+    """Service layer handling RFP and Question business logic via injected RFPRepository."""
 
-    def __init__(self, db: Session):
-        self.repository = RFPRepository(db)
+    def __init__(self, repository: Union[RFPRepository, Session]):
+        # Supports injected RFPRepository (preferred DI) and Session fallback for direct unit tests
+        if isinstance(repository, Session):
+            self.repository = RFPRepository(repository)
+        else:
+            self.repository = repository
 
     # --- RFP Operations ---
     def list_rfps(self, skip: int = 0, limit: int = 100) -> List[RFP]:
@@ -69,7 +73,6 @@ class RFPService:
 
     # --- Question Operations ---
     def list_questions(self, rfp_id: int) -> List[RFPQuestion]:
-        # Validate RFP exists
         self.get_rfp_by_id(rfp_id)
         return self.repository.get_questions_by_rfp(rfp_id)
 
@@ -80,19 +83,15 @@ class RFPService:
         return q
 
     def create_question(self, rfp_id: int, q_in: QuestionCreate) -> RFPQuestion:
-        # Validate RFP exists
         self.get_rfp_by_id(rfp_id)
 
-        # Validate AssignedTo SME if provided
         if q_in.AssignedTo is not None:
             self.validate_sme_user(q_in.AssignedTo)
 
-        # Determine sequence automatically if not given
         sequence = q_in.Sequence
         if sequence is None:
             sequence = self.repository.get_max_sequence(rfp_id) + 1
 
-        # Classify automatically if category is omitted
         category = q_in.Category or classify_question(q_in.QuestionText)
 
         question = RFPQuestion(
@@ -113,7 +112,6 @@ class RFPService:
             self.validate_sme_user(update_data["AssignedTo"])
 
         if "QuestionText" in update_data and "Category" not in update_data:
-            # If question text changes and category was not explicitly updated, re-classify
             question.Category = classify_question(update_data["QuestionText"])
 
         for field, value in update_data.items():
@@ -142,7 +140,7 @@ class RFPService:
     def ingest_document(self, rfp_id: int, filename: str, file_bytes: bytes) -> List[RFPQuestion]:
         """
         Parses questions from uploaded PDF, DOCX, or XLSX file,
-        applies classification, automatically numbers sequences, and saves to the database.
+        applies classification, automatically numbers sequences, and saves in batch.
         """
         self.get_rfp_by_id(rfp_id)
         parsed_items = parse_document(filename, file_bytes)
@@ -151,16 +149,15 @@ class RFPService:
             raise DomainValidationException("No questions could be extracted from the uploaded document.")
 
         current_max_seq = self.repository.get_max_sequence(rfp_id)
-        questions_to_create = []
-
-        for idx, item in enumerate(parsed_items, start=1):
-            q = RFPQuestion(
+        questions_to_create = [
+            RFPQuestion(
                 RfpId=rfp_id,
                 QuestionText=item["QuestionText"],
                 Category=item["Category"],
                 Sequence=current_max_seq + idx,
                 Status="Pending",
             )
-            questions_to_create.append(q)
+            for idx, item in enumerate(parsed_items, start=1)
+        ]
 
         return self.repository.create_questions_batch(questions_to_create)

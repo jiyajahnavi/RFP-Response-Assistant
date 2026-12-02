@@ -500,7 +500,7 @@ import {
     .rfp-title {
       font-size: 1.6rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
       text-align: center;
     }
 
@@ -508,11 +508,11 @@ import {
       font-size: 0.725rem;
       padding: 3px 10px;
       border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
+      background: #eff6ff;
+      color: #2563eb;
       font-family: var(--font-mono);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      font-weight: 600;
+      border: 1px solid #bfdbfe;
+      font-weight: 700;
     }
 
     .meta-row {
@@ -521,7 +521,7 @@ import {
       justify-content: center;
       gap: 10px;
       font-size: 0.825rem;
-      color: var(--text-muted);
+      color: #64748b;
     }
 
     .header-actions {
@@ -534,10 +534,10 @@ import {
       display: flex;
       align-items: center;
       gap: 4px;
-      background: rgba(255, 255, 255, 0.03);
+      background: #ffffff;
       padding: 2px;
       border-radius: var(--radius-md);
-      border: 1px solid var(--glass-border);
+      border: 1px solid #e2e8f0;
     }
 
     /* Tabs */
@@ -546,7 +546,7 @@ import {
       align-items: center;
       justify-content: center;
       gap: 10px;
-      border-bottom: 1px solid var(--glass-border);
+      border-bottom: 1px solid #e2e8f0;
       padding-bottom: 12px;
     }
 
@@ -556,7 +556,7 @@ import {
       gap: 8px;
       background: transparent;
       border: none;
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.85rem;
       font-weight: 600;
       padding: 8px 14px;
@@ -566,22 +566,22 @@ import {
     }
 
     .tab-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.05);
+      color: #0f172a;
+      background: #f1f5f9;
     }
 
     .tab-btn.active {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: #2563eb;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
     }
 
     .tab-count {
       font-size: 0.7rem;
       padding: 1px 6px;
       border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-dim);
+      background: rgba(0, 0, 0, 0.15);
+      color: #ffffff;
     }
 
     .ai-pill {
@@ -589,7 +589,7 @@ import {
       padding: 1px 6px;
       border-radius: var(--radius-full);
       background: #ffffff;
-      color: #000000;
+      color: #2563eb;
       font-weight: 800;
     }
 

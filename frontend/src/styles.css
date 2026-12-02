@@ -1,56 +1,69 @@
 /* ==========================================================================
-   RFP RESPONSE ASSISTANT 2.0 — MONOCHROME BLACK & WHITE DESIGN SYSTEM
-   Luxury Monochrome Palette: Deepest Blacks, Rich Charcoals, Silvers, Pure Whites
-   Apple Pro / Minimalist Swiss Grid Glassmorphism
+   RFP RESPONSE ASSISTANT — MODERN EXECUTIVE BLUE & DARK SLATE DESIGN SYSTEM
+   Palette: Deep Midnight Navy Sidebar & Deep Ocean Backdrop, Crisp White Card Surfaces,
+   Electric Royal Blue & Indigo Accents, Refined Status Badges, Ultra-Clean Enterprise Typography
    ========================================================================== */
 
 :root {
-  /* Core Monochrome Palette */
-  --bg-primary: #050505;
-  --bg-secondary: #0a0a0a;
-  --bg-tertiary: #121212;
-  --bg-elevated: #1a1a1a;
-  --bg-surface: #222222;
+  /* Core Palette */
+  --bg-primary: #f0f4f9;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-surface: #e2e8f0;
 
-  /* Glassmorphism Panels (Black Glass) */
-  --glass-bg: rgba(14, 14, 14, 0.78);
-  --glass-bg-hover: rgba(24, 24, 24, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-border-hover: rgba(255, 255, 255, 0.22);
-  --glass-border-focus: rgba(255, 255, 255, 0.5);
-  --glass-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.75);
-  --glass-blur: blur(24px);
+  /* Sidebar Deep Navy Gradient */
+  --sidebar-bg-from: #0d1527;
+  --sidebar-bg-to: #18233c;
+  --sidebar-active-nav: #2563eb;
+  --sidebar-nav-text: #94a3b8;
+  --sidebar-nav-hover: rgba(255, 255, 255, 0.08);
 
-  /* Monochrome Accents & Greys */
-  --accent-white: #ffffff;
-  --accent-light-grey: #e5e5e5;
-  --accent-mid-grey: #a3a3a3;
-  --accent-dark-grey: #525252;
-  --accent-charcoal: #262626;
+  /* Card Surfaces & Clean Borders */
+  --glass-bg: #ffffff;
+  --glass-bg-hover: #ffffff;
+  --glass-border: #e2e8f0;
+  --glass-border-hover: #cbd5e1;
+  --glass-border-focus: #3b82f6;
+  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --glass-shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --glass-blur: none;
 
-  /* Semantic Greyscale Alerts (Strictly Black/White/Grey) */
-  --status-approved-bg: rgba(255, 255, 255, 0.12);
-  --status-approved-border: rgba(255, 255, 255, 0.28);
-  --status-approved-text: #ffffff;
+  /* Vibrant Accents */
+  --primary-blue: #2563eb;
+  --primary-blue-hover: #1d4ed8;
+  --primary-blue-light: #eff6ff;
+  --primary-blue-border: #bfdbfe;
 
-  --status-review-bg: rgba(255, 255, 255, 0.08);
-  --status-review-border: rgba(255, 255, 255, 0.18);
-  --status-review-text: #d4d4d4;
+  --accent-cyan: #06b6d4;
+  --accent-purple: #8b5cf6;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-coral: #ef4444;
 
-  --status-alert-bg: rgba(255, 255, 255, 0.05);
-  --status-alert-border: rgba(255, 255, 255, 0.15);
-  --status-alert-text: #a3a3a3;
+  /* Semantic Statuses */
+  --status-approved-bg: #ecfdf5;
+  --status-approved-border: #a7f3d0;
+  --status-approved-text: #059669;
+
+  --status-review-bg: #eff6ff;
+  --status-review-border: #bfdbfe;
+  --status-review-text: #2563eb;
+
+  --status-alert-bg: #fef2f2;
+  --status-alert-border: #fecaca;
+  --status-alert-text: #dc2626;
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Text Colors */
-  --text-main: #ffffff;
-  --text-muted: #a3a3a3;
-  --text-dim: #737373;
-  --text-faint: #404040;
-  --text-inverse: #000000;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --text-faint: #94a3b8;
+  --text-inverse: #ffffff;
 
   /* Radii */
   --radius-sm: 8px;
@@ -84,33 +97,28 @@ html, body {
 }
 
 body.enterprise-dark {
-  background: radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.03) 0%, transparent 40%),
-              radial-gradient(circle at 90% 90%, rgba(255, 255, 255, 0.02) 0%, transparent 45%),
-              var(--bg-primary);
-  background-attachment: fixed;
+  background: #f0f4f9;
 }
 
-/* Scrollbars in Pure Monotone */
+/* Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: #cbd5e1;
   border-radius: var(--radius-full);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: #94a3b8;
 }
 
-/* Glass Card */
+/* Crisp Clean Card */
 .glass-panel {
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-shadow);
@@ -119,15 +127,16 @@ body.enterprise-dark {
 
 .glass-panel:hover {
   border-color: var(--glass-border-hover);
+  box-shadow: var(--glass-shadow-hover);
 }
 
-/* Reusable Black & White Buttons */
+/* Buttons */
 .btn-enterprise {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 9px 18px;
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
   font-size: 0.85rem;
@@ -140,111 +149,116 @@ body.enterprise-dark {
 }
 
 .btn-enterprise:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--primary-blue);
   outline-offset: 2px;
 }
 
-/* Primary Button: Solid Pure White on Pure Black with Subtle Shadow */
+/* Primary Button: Royal Blue */
 .btn-enterprise-primary {
-  background: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
-  box-shadow: 0 4px 16px 0 rgba(255, 255, 255, 0.18);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border-color: #1d4ed8;
+  box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.35);
 }
 .btn-enterprise-primary:hover {
-  background: #e5e5e5;
-  border-color: #e5e5e5;
-  box-shadow: 0 6px 22px 0 rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  border-color: #1e40af;
+  box-shadow: 0 6px 20px 0 rgba(37, 99, 235, 0.45);
   transform: translateY(-1px);
 }
 
-/* Violet/Alternate Button now Silver/Charcoal Solid */
+/* Violet/Alternate Button */
 .btn-enterprise-violet {
-  background: #262626;
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.5);
+  border: 1px solid #4338ca;
+  box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.3);
 }
 .btn-enterprise-violet:hover {
-  background: #333333;
-  border-color: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(135deg, #4338ca, #3730a3);
   color: #ffffff;
   transform: translateY(-1px);
 }
 
-/* Secondary Button: Translucent Charcoal Glass */
+/* Secondary Button */
 .btn-enterprise-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
-  color: var(--text-main);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 .btn-enterprise-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
-/* Danger Button: Subtle Dark Outline */
+/* Danger Button */
 .btn-enterprise-danger {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #e5e5e5;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
 }
 .btn-enterprise-danger:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
 }
 
-/* Badges - Strictly Black & White Shades */
+/* Badges */
 .badge-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: var(--radius-full);
   font-size: 0.725rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   border: 1px solid transparent;
 }
 
 .badge-draft {
-  background: rgba(255, 255, 255, 0.05);
-  color: #a3a3a3;
-  border-color: rgba(255, 255, 255, 0.12);
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
 }
 .badge-review {
-  background: rgba(255, 255, 255, 0.1);
-  color: #e5e5e5;
-  border-color: rgba(255, 255, 255, 0.22);
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #bfdbfe;
 }
 .badge-approved {
-  background: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #a7f3d0;
   font-weight: 700;
 }
 .badge-rejected {
-  background: rgba(255, 255, 255, 0.04);
-  color: #737373;
-  border-color: rgba(255, 255, 255, 0.14);
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
 }
-.badge-cyan, .badge-violet {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.2);
+.badge-cyan {
+  background: #ecfeff;
+  color: #0891b2;
+  border-color: #a5f3fc;
+}
+.badge-violet {
+  background: #f5f3ff;
+  color: #7c3aed;
+  border-color: #ddd6fe;
 }
 
 /* Inputs & Form Controls */
 .input-enterprise {
   width: 100%;
-  background: rgba(18, 18, 18, 0.75);
-  border: 1px solid var(--glass-border);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: var(--radius-md);
   padding: 9px 14px;
-  color: var(--text-main);
+  color: #0f172a;
   font-family: var(--font-sans);
   font-size: 0.85rem;
   transition: all var(--transition-fast);
@@ -252,13 +266,13 @@ body.enterprise-dark {
 
 .input-enterprise:focus {
   outline: none;
-  border-color: var(--glass-border-focus);
-  background: rgba(24, 24, 24, 0.95);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
+  border-color: var(--primary-blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 .input-enterprise::placeholder {
-  color: var(--text-dim);
+  color: #94a3b8;
 }
 
 /* Animations */

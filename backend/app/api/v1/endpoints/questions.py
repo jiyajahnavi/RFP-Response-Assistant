@@ -1,14 +1,11 @@
-from typing import List
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
-from app.core.database import get_db
+from fastapi import APIRouter, status
+from app.core.dependencies import RFPServiceDep
 from app.schemas.rfp import (
     RFPQuestionBrief,
     QuestionUpdate,
     QuestionAssignRequest,
     ErrorDetail,
 )
-from app.services.rfp_service import RFPService
 
 router = APIRouter()
 
@@ -24,9 +21,8 @@ router = APIRouter()
 )
 def get_question_by_id(
     question_id: int,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.get_question_by_id(question_id)
 
 
@@ -42,9 +38,8 @@ def get_question_by_id(
 def update_question(
     question_id: int,
     question_in: QuestionUpdate,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.update_question(question_id, question_in)
 
 
@@ -59,9 +54,8 @@ def update_question(
 )
 def delete_question(
     question_id: int,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     service.delete_question(question_id)
     return None
 
@@ -78,7 +72,6 @@ def delete_question(
 def assign_question_sme(
     question_id: int,
     assign_in: QuestionAssignRequest,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.assign_question(question_id, assign_in.AssignedTo)

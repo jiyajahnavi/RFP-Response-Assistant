@@ -1,29 +1,20 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status, UploadFile, File, Form, HTTPException
-from sqlalchemy.orm import Session
-from sqlalchemy import select, func
-
-from app.core.database import get_db
-from app.models.entities import (
-    RFP,
-    RFPQuestion,
-    RFPResponse,
-    ResponseVersion,
-    ComplianceAssessment,
-    RiskAssessment,
-    DocumentKnowledge,
-    AIWorkflowRun,
-    AuditLog,
-    Notification,
-    ApplicationUser,
+from fastapi import APIRouter, Query, status, UploadFile, File, Form, HTTPException
+from app.core.dependencies import (
+    AIServiceDep,
+    AuditNotificationServiceDep,
+    DBSessionDep,
+    DocumentKnowledgeServiceDep,
+    EnterpriseRepositoryDep,
+    EnterpriseWorkflowEngineDep,
+    RFPRepositoryDep,
+    ResponseRepositoryDep,
 )
 from app.schemas.rfp import (
     EvidenceAnalysisResponse,
     AnswerQualityAuditResponse,
-    AnswerImprovementRequest,
     ComplianceAssessmentResponse,
     ComplianceAssessmentUpdate,
-    RiskAssessmentResponse,
     RiskRadarOverview,
     DocumentKnowledgeResponse,
     CopilotChatRequest,
@@ -31,13 +22,6 @@ from app.schemas.rfp import (
     WorkflowRunResponse,
     AuditLogResponse,
     NotificationResponse,
-    ErrorDetail,
-)
-from app.services.ai_service import AIService
-from app.services.enterprise_service import (
-    EnterpriseWorkflowEngine,
-    DocumentKnowledgeService,
-    AuditNotificationService,
 )
 
 router = APIRouter()
@@ -54,13 +38,13 @@ router = APIRouter()
 )
 def get_question_evidence_analysis(
     question_id: int,
-    db: Session = Depends(get_db),
+    rfp_repo: RFPRepositoryDep,
+    ai_service: AIServiceDep,
 ):
-    q = db.get(RFPQuestion, question_id)
+    q = rfp_repo.get_question_by_id(question_id)
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
 
-    ai_service = AIService(db)
     analysis = ai_service.generate_grounded_response(
         question_text=q.QuestionText,
         category=q.Category,
@@ -84,21 +68,21 @@ def get_question_evidence_analysis(
 )
 def audit_response_quality(
     response_id: int,
-    db: Session = Depends(get_db),
+    response_repo: ResponseRepositoryDep,
+    ai_service: AIServiceDep,
+    db: DBSessionDep,
 ):
-    resp = db.get(RFPResponse, response_id)
+    resp = response_repo.get_response_by_id(response_id)
     if not resp:
         raise HTTPException(status_code=404, detail="Response not found")
 
     q = resp.question
-    ai_service = AIService(db)
     audit = ai_service.audit_answer_quality(
         question_text=q.QuestionText if q else "RFP Requirement",
         response_text=resp.ResponseText,
         category=q.Category if q else "General",
     )
 
-    # Persist score to response
     resp.QualityScore = audit.get("overall_score", 85.0)
     resp.QualityAudit = audit
     db.commit()
@@ -128,17 +112,11 @@ def audit_response_quality(
 )
 def get_rfp_compliance_matrix(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    enterprise_repo: EnterpriseRepositoryDep,
+    ai_service: AIServiceDep,
 ):
-    assessments = list(
-        db.scalars(
-            select(ComplianceAssessment)
-            .where(ComplianceAssessment.RfpId == rfp_id)
-            .order_by(ComplianceAssessment.RequirementId)
-        ).all()
-    )
+    assessments = enterprise_repo.get_compliance_by_rfp(rfp_id)
     if not assessments:
-        ai_service = AIService(db)
         assessments = ai_service.generate_compliance_matrix(rfp_id)
     return assessments
 
@@ -152,9 +130,10 @@ def get_rfp_compliance_matrix(
 def update_compliance_assessment(
     assessment_id: int,
     req: ComplianceAssessmentUpdate,
-    db: Session = Depends(get_db),
+    enterprise_repo: EnterpriseRepositoryDep,
+    db: DBSessionDep,
 ):
-    item = db.get(ComplianceAssessment, assessment_id)
+    item = enterprise_repo.get_compliance_by_id(assessment_id)
     if not item:
         raise HTTPException(status_code=404, detail="Compliance item not found")
 
@@ -185,18 +164,16 @@ def update_compliance_assessment(
 )
 def get_rfp_risk_radar(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    enterprise_repo: EnterpriseRepositoryDep,
+    ai_service: AIServiceDep,
 ):
-    risks = list(db.scalars(select(RiskAssessment).where(RiskAssessment.RfpId == rfp_id)).all())
+    risks = enterprise_repo.get_risks_by_rfp(rfp_id)
     if not risks:
-        ai_service = AIService(db)
         risks = ai_service.analyze_rfp_risks(rfp_id)
 
     high = sum(1 for r in risks if r.Severity == "High")
     med = sum(1 for r in risks if r.Severity == "Medium")
     low = sum(1 for r in risks if r.Severity == "Low")
-
-    # Overall risk score formula: (High * 25 + Med * 10 + Low * 4) capped at 100
     calc_score = min(100.0, float(high * 28 + med * 12 + low * 4))
 
     categories = {}
@@ -224,16 +201,11 @@ def get_rfp_risk_radar(
     description="Returns all indexed knowledge documents across departments.",
 )
 def list_knowledge_documents(
+    enterprise_repo: EnterpriseRepositoryDep,
     rfp_id: Optional[int] = Query(None),
     department: Optional[str] = Query(None),
-    db: Session = Depends(get_db),
 ):
-    stmt = select(DocumentKnowledge)
-    if rfp_id:
-        stmt = stmt.where(DocumentKnowledge.RfpId == rfp_id)
-    if department:
-        stmt = stmt.where(DocumentKnowledge.Department == department)
-    return list(db.scalars(stmt.order_by(DocumentKnowledge.UploadedDate.desc())).all())
+    return enterprise_repo.list_documents(rfp_id=rfp_id, department=department)
 
 
 @router.post(
@@ -244,24 +216,26 @@ def list_knowledge_documents(
     description="Uploads and generates semantic embeddings for PDF, DOCX, XLSX, or TXT enterprise documents.",
 )
 async def upload_knowledge_document(
+    doc_service: DocumentKnowledgeServiceDep,
+    audit_service: AuditNotificationServiceDep,
     file: UploadFile = File(...),
     department: str = Form("Corporate Engineering"),
     rfp_id: Optional[int] = Form(None),
-    db: Session = Depends(get_db),
 ):
     contents = await file.read()
-    service = DocumentKnowledgeService(db)
-    doc = service.ingest_knowledge_document(
+    doc = doc_service.ingest_knowledge_document(
         filename=file.filename or "uploaded_doc.txt",
         file_bytes=contents,
         department=department,
         rfp_id=rfp_id,
     )
 
-    # Log audit
-    audit = AuditNotificationService(db)
-    audit.log("DOCUMENT_INDEXED", "DocumentKnowledge", str(doc.DocumentId), details={"filename": doc.FileName, "chunks": doc.TotalChunks})
-
+    audit_service.log(
+        "DOCUMENT_INDEXED",
+        "DocumentKnowledge",
+        str(doc.DocumentId),
+        details={"filename": doc.FileName, "chunks": doc.TotalChunks},
+    )
     return doc
 
 
@@ -277,10 +251,9 @@ async def upload_knowledge_document(
 def chat_with_copilot(
     rfp_id: int,
     req: CopilotChatRequest,
-    db: Session = Depends(get_db),
+    ai_service: AIServiceDep,
 ):
-    ai = AIService(db)
-    res = ai.query_copilot(
+    res = ai_service.query_copilot(
         rfp_id=rfp_id,
         user_message=req.message,
         conversation_history=req.conversation_history,
@@ -303,11 +276,9 @@ def chat_with_copilot(
 )
 def run_autonomous_workflow(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    workflow_engine: EnterpriseWorkflowEngineDep,
 ):
-    engine = EnterpriseWorkflowEngine(db)
-    run = engine.start_or_resume_workflow(rfp_id)
-    return run
+    return workflow_engine.start_or_resume_workflow(rfp_id)
 
 
 @router.get(
@@ -318,14 +289,9 @@ def run_autonomous_workflow(
 )
 def get_workflow_status(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    enterprise_repo: EnterpriseRepositoryDep,
 ):
-    run = db.scalars(
-        select(AIWorkflowRun)
-        .where(AIWorkflowRun.RfpId == rfp_id)
-        .order_by(AIWorkflowRun.RunId.desc())
-    ).first()
-    return run
+    return enterprise_repo.get_latest_workflow_run(rfp_id)
 
 
 # -----------------------------------------------------------------------------
@@ -338,26 +304,24 @@ def get_workflow_status(
     description="Retrieves chronological operational audit trail.",
 )
 def get_audit_logs(
+    enterprise_repo: EnterpriseRepositoryDep,
     limit: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db),
 ):
-    logs = list(db.scalars(select(AuditLog).order_by(AuditLog.Timestamp.desc()).limit(limit)).all())
-    results = []
-    for l in logs:
-        results.append(
-            AuditLogResponse(
-                LogId=l.LogId,
-                UserId=l.UserId,
-                Action=l.Action,
-                Resource=l.Resource,
-                ResourceId=l.ResourceId,
-                Details=l.Details,
-                IpAddress=l.IpAddress,
-                Timestamp=l.Timestamp,
-                user_display_name=l.user.DisplayName if l.user else "System",
-            )
+    logs = enterprise_repo.list_audit_logs(limit=limit)
+    return [
+        AuditLogResponse(
+            LogId=l.LogId,
+            UserId=l.UserId,
+            Action=l.Action,
+            Resource=l.Resource,
+            ResourceId=l.ResourceId,
+            Details=l.Details,
+            IpAddress=l.IpAddress,
+            Timestamp=l.Timestamp,
+            user_display_name=l.user.DisplayName if l.user else "System",
         )
-    return results
+        for l in logs
+    ]
 
 
 @router.get(
@@ -367,7 +331,6 @@ def get_audit_logs(
     description="Returns pending alerts, risk triggers, and approval requests.",
 )
 def get_notifications(
-    db: Session = Depends(get_db),
+    enterprise_repo: EnterpriseRepositoryDep,
 ):
-    notifs = list(db.scalars(select(Notification).order_by(Notification.CreatedDate.desc()).limit(30)).all())
-    return notifs
+    return enterprise_repo.list_notifications(limit=30)

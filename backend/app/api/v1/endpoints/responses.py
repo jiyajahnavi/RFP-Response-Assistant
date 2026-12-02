@@ -1,10 +1,12 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
-from sqlalchemy import select
-
-from app.core.database import get_db
-from app.models.entities import RFPQuestion, RFPResponse, ResponseVersion
+from fastapi import APIRouter, status
+from app.core.dependencies import (
+    AIServiceDep,
+    DBSessionDep,
+    RFPServiceDep,
+    ResponseRepositoryDep,
+    WorkflowServiceDep,
+)
 from app.schemas.rfp import (
     RFPResponseDetail,
     ResponseCreateRequest,
@@ -15,11 +17,7 @@ from app.schemas.rfp import (
     AIGenerateDraftResponse,
     PromoteToLibraryRequest,
     ResponseLibraryItem,
-    ErrorDetail,
 )
-from app.services.workflow_service import WorkflowService
-from app.services.ai_service import AIService
-from app.core.exceptions import EntityNotFoundException
 
 router = APIRouter()
 
@@ -32,25 +30,22 @@ router = APIRouter()
 )
 def generate_ai_draft_response(
     question_id: int,
+    rfp_service: RFPServiceDep,
+    ai_service: AIServiceDep,
+    workflow_service: WorkflowServiceDep,
+    response_repo: ResponseRepositoryDep,
+    db: DBSessionDep,
     request: AIGenerateDraftRequest = AIGenerateDraftRequest(),
-    db: Session = Depends(get_db),
 ):
-    question = db.get(RFPQuestion, question_id)
-    if not question:
-        raise EntityNotFoundException("RFPQuestion", question_id)
+    question = rfp_service.get_question_by_id(question_id)
 
-    ai_service = AIService(db)
     ai_result = ai_service.generate_draft_response(
         question_text=question.QuestionText,
         category=question.Category,
         context_notes=request.ContextNotes,
     )
 
-    # Automatically save as response draft or update current draft
-    workflow_service = WorkflowService(db)
-    stmt = select(RFPResponse).where(RFPResponse.QuestionId == question_id)
-    existing_resp = db.scalars(stmt).first()
-
+    existing_resp = response_repo.get_response_by_question_id(question_id)
     if existing_resp:
         resp = workflow_service.update_response_text(
             response_id=existing_resp.ResponseId,
@@ -90,14 +85,9 @@ def generate_ai_draft_response(
 )
 def get_response_for_question(
     question_id: int,
-    db: Session = Depends(get_db),
+    workflow_service: WorkflowServiceDep,
 ):
-    question = db.get(RFPQuestion, question_id)
-    if not question:
-        raise EntityNotFoundException("RFPQuestion", question_id)
-
-    stmt = select(RFPResponse).where(RFPResponse.QuestionId == question_id)
-    return db.scalars(stmt).first()
+    return workflow_service.get_response_for_question(question_id)
 
 
 @router.post(
@@ -110,9 +100,8 @@ def get_response_for_question(
 def create_response_for_question(
     question_id: int,
     req: ResponseCreateRequest,
-    db: Session = Depends(get_db),
+    workflow_service: WorkflowServiceDep,
 ):
-    workflow_service = WorkflowService(db)
     return workflow_service.get_or_create_response(
         question_id=question_id,
         initial_text=req.ResponseText,
@@ -130,9 +119,8 @@ def create_response_for_question(
 def update_response_text(
     response_id: int,
     req: ResponseUpdateRequest,
-    db: Session = Depends(get_db),
+    workflow_service: WorkflowServiceDep,
 ):
-    workflow_service = WorkflowService(db)
     return workflow_service.update_response_text(
         response_id=response_id,
         new_text=req.ResponseText,
@@ -149,9 +137,8 @@ def update_response_text(
 def update_response_status(
     response_id: int,
     req: ResponseStatusUpdateRequest,
-    db: Session = Depends(get_db),
+    workflow_service: WorkflowServiceDep,
 ):
-    workflow_service = WorkflowService(db)
     return workflow_service.transition_response_status(
         response_id=response_id,
         target_status=req.Status,
@@ -167,9 +154,8 @@ def update_response_status(
 )
 def get_response_versions(
     response_id: int,
-    db: Session = Depends(get_db),
+    workflow_service: WorkflowServiceDep,
 ):
-    workflow_service = WorkflowService(db)
     return workflow_service.get_audit_trail(response_id)
 
 
@@ -182,10 +168,9 @@ def get_response_versions(
 )
 def promote_response_to_library(
     response_id: int,
+    workflow_service: WorkflowServiceDep,
     req: PromoteToLibraryRequest = PromoteToLibraryRequest(),
-    db: Session = Depends(get_db),
 ):
-    workflow_service = WorkflowService(db)
     return workflow_service.promote_to_library(
         response_id=response_id,
         category=req.Category,

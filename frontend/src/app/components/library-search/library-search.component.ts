@@ -317,13 +317,13 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .header-title {
       font-size: 1.6rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
       margin-bottom: 6px;
     }
 
     .header-desc {
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: #64748b;
       max-width: 680px;
     }
 
@@ -337,14 +337,14 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       display: flex;
       align-items: center;
       gap: 8px;
-      border-bottom: 1px solid var(--glass-border);
+      border-bottom: 1px solid #e2e8f0;
       padding-bottom: 12px;
     }
 
     .tab-btn {
       background: transparent;
       border: none;
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.85rem;
       font-weight: 600;
       padding: 8px 16px;
@@ -354,14 +354,14 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .tab-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.05);
+      color: #0f172a;
+      background: #f1f5f9;
     }
 
     .tab-btn.active {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: #2563eb;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
     }
 
     /* Search */
@@ -400,10 +400,15 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       align-items: center;
     }
 
-    .results-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #ffffff;
+    .results-title, .panel-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .panel-subtitle {
+      font-size: 0.775rem;
+      color: #64748b;
     }
 
     .results-grid {
@@ -416,11 +421,15 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       .results-grid { grid-template-columns: 1fr; }
     }
 
-    .result-card, .qa-card {
+    .result-card {
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
     }
 
     .result-top, .qa-top {
@@ -431,40 +440,46 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
 
     .cat-pill {
       font-size: 0.7rem;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #eff6ff;
+      color: #2563eb;
+      font-weight: 700;
+      border: 1px solid #bfdbfe;
     }
 
     .tech-pill {
       font-size: 0.7rem;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-muted);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
     }
 
     .match-score {
       margin-left: auto;
       font-size: 0.725rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-weight: 700;
+      color: #059669;
+      background: #ecfdf5;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      border: 1px solid #a7f3d0;
     }
 
     .q-title {
       font-size: 0.95rem;
-      font-weight: 600;
-      color: #ffffff;
-      line-height: 1.4;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.45;
+      transition: color var(--transition-fast);
     }
 
     .a-body {
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: #475569;
       line-height: 1.6;
     }
 
@@ -476,6 +491,10 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       max-width: 980px;
       margin: 0 auto;
       width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
     }
 
     .docs-panel {
@@ -483,32 +502,40 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       display: flex;
       flex-direction: column;
       gap: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
     }
 
     .doc-cell {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #ffffff;
+      color: #0f172a;
     }
 
     .type-badge {
       font-family: var(--font-mono);
       font-size: 0.75rem;
-      color: #ffffff;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
     }
 
     .qa-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .qa-card {
       padding: 16px 20px;
       border-radius: var(--radius-lg);
-      background: rgba(18, 18, 18, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
       transition: all var(--transition-fast);
       display: flex;
       flex-direction: column;
@@ -516,13 +543,14 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .qa-card:hover {
-      border-color: rgba(255, 255, 255, 0.2);
-      background: rgba(24, 24, 24, 0.85);
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
     }
 
     .qa-card.qa-expanded {
-      border-color: rgba(255, 255, 255, 0.28);
-      background: rgba(22, 22, 22, 0.95);
+      border-color: #93c5fd;
+      background: #ffffff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
     }
 
     .qa-header-row {
@@ -546,9 +574,9 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .qa-action-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-dim);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
       padding: 5px;
       border-radius: var(--radius-sm);
       cursor: pointer;
@@ -559,17 +587,19 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .qa-action-btn.edit-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
+      color: #2563eb;
+      background: #eff6ff;
+      border-color: #bfdbfe;
     }
 
     .qa-action-btn.delete-btn:hover {
-      color: #ff6b6b;
-      background: rgba(255, 59, 48, 0.15);
+      color: #dc2626;
+      background: #fef2f2;
+      border-color: #fecaca;
     }
 
     .expand-chevron {
-      color: var(--text-dim);
+      color: #94a3b8;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -579,7 +609,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
 
     .expand-chevron.rotated {
       transform: rotate(180deg);
-      color: #ffffff;
+      color: #2563eb;
     }
 
     .q-interactive-title {
@@ -588,13 +618,13 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .q-interactive-title:hover .q-title {
-      color: #ffffff;
+      color: #2563eb;
     }
 
     .q-title {
       font-size: 0.95rem;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.92);
+      font-weight: 700;
+      color: #0f172a;
       line-height: 1.45;
       margin: 0;
     }
@@ -602,8 +632,13 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .a-body-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       animation: expandFade 0.2s ease-out;
+      background: #f8fafc;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid #e2e8f0;
+      margin-top: 4px;
     }
 
     @keyframes expandFade {
@@ -612,21 +647,19 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .answer-divider {
-      height: 1px;
-      background: rgba(255, 255, 255, 0.08);
-      margin: 4px 0 8px;
+      display: none;
     }
 
     .a-label {
       font-size: 0.675rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--text-dim);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #2563eb;
     }
 
     .a-body {
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: #334155;
       line-height: 1.6;
       white-space: pre-wrap;
     }
@@ -634,7 +667,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .qa-id {
       font-family: var(--font-mono);
       font-size: 0.7rem;
-      color: var(--text-dim);
+      color: #94a3b8;
     }
 
     /* Modal */
@@ -644,8 +677,8 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -656,10 +689,11 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .modal-card {
       width: 580px;
       max-width: 100%;
-      padding: 24px;
+      padding: 26px;
       border-radius: var(--radius-xl);
-      background: #0f0f0f;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
     }
 
     .modal-header {
@@ -667,20 +701,26 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
     }
 
     .modal-title {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
     }
 
     .modal-close {
       background: transparent;
       border: none;
-      color: var(--text-dim);
+      color: #94a3b8;
       font-size: 1.1rem;
       cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: #0f172a;
     }
 
     .modal-form {
@@ -703,19 +743,20 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
 
     .form-label {
       font-size: 0.775rem;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: #334155;
     }
 
     .select-dark {
       cursor: pointer;
-      background-color: #121212;
-      color: #ffffff;
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
     }
 
     .select-dark option {
-      background-color: #1a1a1a;
-      color: #ffffff;
+      background-color: #ffffff;
+      color: #0f172a;
       padding: 6px;
     }
 
@@ -748,6 +789,8 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       justify-content: flex-end;
       gap: 12px;
       margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
     }
 
     .empty-state {

@@ -1,39 +1,59 @@
+import heapq
 import json
 import logging
 import re
-from typing import List, Dict, Any, Optional, Tuple
+from collections import OrderedDict
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
-from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.entities import (
-    ResponseLibrary,
-    DocumentKnowledge,
-    DocumentChunk,
     ComplianceAssessment,
-    RiskAssessment,
-    RFP,
-    RFPQuestion,
-    RFPResponse,
-    EvidenceStatus,
     ComplianceStatus,
-    RiskSeverity,
+    EvidenceStatus,
+    RFP,
+    ResponseLibrary,
+    RiskAssessment,
 )
-from app.services.gemini_service import client
+from app.repositories.rfp_repository import RFPRepository
+from app.repositories.workflow_repository import EnterpriseRepository, ResponseRepository
+from app.services.gemini_service import client as default_gemini_client
 
 logger = logging.getLogger("rfp_assistant.services.ai")
+
+_WORD_TOKEN_PATTERN = re.compile(r"\w+")
+_MAX_EMBEDDING_CACHE_SIZE = 1024
 
 
 class AIService:
     """
     Enterprise AI Proposal Intelligence Engine (RAG 2.0).
-    Orchestrates evidence-grounded answer generation, answer quality auditing,
-    compliance matrix generation, risk radar extraction, and proposal copilot.
+    Uses Constructor Injection for DB session, AI client, and Repositories.
     """
 
-    def __init__(self, db: Session):
+    # Shared bounded LRU cache keyed by (id(ai_client), normalized_text) -> O(1) lookup, bounded O(M) space
+    _embedding_cache: "OrderedDict[Tuple[int, str], Optional[List[float]]]" = OrderedDict()
+
+    def __init__(
+        self,
+        db: Session,
+        ai_client: Optional[Any] = None,
+        enterprise_repo: Optional[EnterpriseRepository] = None,
+        response_repo: Optional[ResponseRepository] = None,
+        rfp_repo: Optional[RFPRepository] = None,
+    ):
         self.db = db
+        self.ai_client = ai_client if ai_client is not None else default_gemini_client
+        self.enterprise_repo = enterprise_repo or EnterpriseRepository(db)
+        self.response_repo = response_repo or ResponseRepository(db)
+        self.rfp_repo = rfp_repo or RFPRepository(db)
+
+    @classmethod
+    def clear_embedding_cache(cls) -> None:
+        cls._embedding_cache.clear()
 
     # -------------------------------------------------------------------------
     # 1. Semantic Embedding & Vector Retrieval (RAG 2.0)
@@ -41,16 +61,30 @@ class AIService:
     def get_embedding(self, text: str) -> Optional[List[float]]:
         if not text or not text.strip():
             return None
+
+        normalized = text.strip()[:2000]
+        cache_key = (id(self.ai_client), normalized)
+
+        if cache_key in self._embedding_cache:
+            self._embedding_cache.move_to_end(cache_key)
+            return self._embedding_cache[cache_key]
+
         try:
-            response = client.models.embed_content(
+            response = self.ai_client.models.embed_content(
                 model=settings.GEMINI_EMBEDDING_MODEL,
-                contents=text.strip()[:2000],
+                contents=normalized,
             )
+            emb: Optional[List[float]] = None
             if hasattr(response, "embeddings") and response.embeddings:
-                return response.embeddings[0].values
+                emb = response.embeddings[0].values
             elif hasattr(response, "embedding") and hasattr(response.embedding, "values"):
-                return response.embedding.values
-            return None
+                emb = response.embedding.values
+
+            if emb is not None:
+                self._embedding_cache[cache_key] = emb
+                if len(self._embedding_cache) > _MAX_EMBEDDING_CACHE_SIZE:
+                    self._embedding_cache.popitem(last=False)
+            return emb
         except Exception as e:
             logger.warning("Gemini embedding fallback triggered: %s", e)
             return None
@@ -65,17 +99,15 @@ class AIService:
         return float(np.dot(a, b) / (norm_a * norm_b))
 
     def _lexical_similarity(self, text1: str, text2: str) -> float:
-        words1 = set(re.findall(r"\w+", text1.lower()))
-        words2 = set(re.findall(r"\w+", text2.lower()))
+        words1 = set(_WORD_TOKEN_PATTERN.findall(text1.lower()))
+        words2 = set(_WORD_TOKEN_PATTERN.findall(text2.lower()))
         if not words1 or not words2:
             return 0.0
-        # Calculate overlap coefficient and Jaccard similarity
         intersection = len(words1.intersection(words2))
         if intersection == 0:
             return 0.0
         overlap = intersection / min(len(words1), len(words2))
         jaccard = intersection / len(words1.union(words2))
-        # Blend overlap and jaccard to give fair weight to key phrase matches
         return float(0.6 * overlap + 0.4 * jaccard)
 
     def search_all_knowledge(
@@ -86,19 +118,18 @@ class AIService:
         top_k: int = 5,
     ) -> List[Dict[str, Any]]:
         """
-        Unified RAG 2.0 retrieval across both DocumentKnowledge chunks and ResponseLibrary.
-        Returns ranked evidence with document name, page, excerpt, and confidence score.
+        Unified RAG 2.0 retrieval across DocumentKnowledge chunks and ResponseLibrary.
+        Optimized:
+        - Eager-loads DocumentKnowledge with chunks (eliminates N+1 query).
+        - Uses bounded LRU cache for embeddings.
+        - Uses heapq.nlargest for O(N log k) selection instead of O(N log N) full sort.
         """
         query_emb = self.get_embedding(query)
-        evidence_matches: List[Tuple[float, Dict[str, Any]]] = []
+        evidence_matches: List[Tuple[float, int, Dict[str, Any]]] = []
+        tie_breaker = 0
 
-        # A. Query Document Knowledge Chunks
-        chunk_stmt = select(DocumentChunk).join(DocumentKnowledge)
-        if rfp_id:
-            chunk_stmt = chunk_stmt.where(
-                (DocumentKnowledge.RfpId == rfp_id) | (DocumentKnowledge.RfpId.is_(None))
-            )
-        chunks = list(self.db.scalars(chunk_stmt).all())
+        # A. Query Document Knowledge Chunks (eager-loaded with DocumentKnowledge)
+        chunks = self.enterprise_repo.list_chunks_with_documents(rfp_id=rfp_id)
 
         for c in chunks:
             score = 0.0
@@ -113,15 +144,20 @@ class AIService:
 
             if score > 0.15:
                 doc = c.document
-                evidence_matches.append((score, {
-                    "source_type": "document",
-                    "document_id": doc.DocumentId if doc else None,
-                    "document_name": doc.FileName if doc else "Corporate Document",
-                    "page": c.PageNumber or 1,
-                    "section": c.SectionHeading or "General",
-                    "excerpt": c.Content[:350],
-                    "confidence_score": round(score, 3),
-                }))
+                evidence_matches.append((
+                    score,
+                    tie_breaker,
+                    {
+                        "source_type": "document",
+                        "document_id": doc.DocumentId if doc else None,
+                        "document_name": doc.FileName if doc else "Corporate Document",
+                        "page": c.PageNumber or 1,
+                        "section": c.SectionHeading or "General",
+                        "excerpt": c.Content[:350],
+                        "confidence_score": round(score, 3),
+                    },
+                ))
+                tie_breaker += 1
 
         # B. Query Historical ResponseLibrary
         lib_stmt = select(ResponseLibrary)
@@ -145,19 +181,24 @@ class AIService:
                 score = min(1.0, score + 0.12)
 
             if score > 0.15:
-                evidence_matches.append((score, {
-                    "source_type": "library",
-                    "document_id": entry.LibraryId,
-                    "document_name": f"Verified Response Library #{entry.LibraryId} ({entry.Category or 'General'})",
-                    "page": 1,
-                    "section": entry.Technology or entry.Category or "Standard",
-                    "excerpt": entry.Answer[:350],
-                    "confidence_score": round(score, 3),
-                }))
+                evidence_matches.append((
+                    score,
+                    tie_breaker,
+                    {
+                        "source_type": "library",
+                        "document_id": entry.LibraryId,
+                        "document_name": f"Verified Response Library #{entry.LibraryId} ({entry.Category or 'General'})",
+                        "page": 1,
+                        "section": entry.Technology or entry.Category or "Standard",
+                        "excerpt": entry.Answer[:350],
+                        "confidence_score": round(score, 3),
+                    },
+                ))
+                tie_breaker += 1
 
-        # Sort descending by score
-        evidence_matches.sort(key=lambda x: x[0], reverse=True)
-        return [match[1] for match in evidence_matches[:top_k]]
+        # Select top_k in O(N log k) time instead of O(N log N) full sort
+        top_matches = heapq.nlargest(top_k, evidence_matches, key=lambda x: (x[0], -x[1]))
+        return [match[2] for match in top_matches]
 
     def search_response_library(
         self,
@@ -167,17 +208,17 @@ class AIService:
     ) -> List[Dict[str, Any]]:
         """Legacy-compatible search endpoint wrapper."""
         raw_results = self.search_all_knowledge(query, category=category, top_k=top_k)
-        formatted = []
-        for r in raw_results:
-            formatted.append({
+        return [
+            {
                 "library_id": r.get("document_id") or 1,
                 "question": r.get("section") or "Knowledge Requirement",
                 "answer": r.get("excerpt", ""),
                 "category": category or "General",
                 "technology": r.get("section") or "Standard",
                 "confidence_score": r.get("confidence_score", 0.75),
-            })
-        return formatted
+            }
+            for r in raw_results
+        ]
 
     # -------------------------------------------------------------------------
     # 2. Evidence-Grounded AI Answer Drafting (Section 4)
@@ -194,14 +235,12 @@ class AIService:
         - Retrieves verified enterprise evidence.
         - Identifies sources, page numbers, and excerpts.
         - Detects unsupported claims and missing information.
-        - Categorizes into Fully Supported, Partially Supported, Unsupported, or Requires Human Review.
         - Never hallucinates answers when evidence is missing.
         """
         evidence_items = self.search_all_knowledge(
             query=question_text, category=category, rfp_id=rfp_id, top_k=4
         )
 
-        # Insufficient evidence guardrail
         top_score = evidence_items[0]["confidence_score"] if evidence_items else 0.0
 
         if not evidence_items or top_score < 0.20:
@@ -221,13 +260,14 @@ class AIService:
                 "is_ai_generated": True,
             }
 
-        # Build structured context block
-        evidence_context = []
-        for idx, ev in enumerate(evidence_items, start=1):
-            evidence_context.append(
-                f"[Source #{idx}: {ev['document_name']} | Section: {ev.get('section', 'General')} | Page: {ev.get('page', 1)} | Confidence: {int(ev['confidence_score']*100)}%]\n"
+        evidence_context = [
+            (
+                f"[Source #{idx}: {ev['document_name']} | Section: {ev.get('section', 'General')} "
+                f"| Page: {ev.get('page', 1)} | Confidence: {int(ev['confidence_score']*100)}%]\n"
                 f"Excerpt: {ev['excerpt']}"
             )
+            for idx, ev in enumerate(evidence_items, start=1)
+        ]
         context_str = "\n\n".join(evidence_context)
 
         system_prompt = (
@@ -255,7 +295,7 @@ class AIService:
         )
 
         try:
-            response = client.models.generate_content(
+            response = self.ai_client.models.generate_content(
                 model=settings.GEMINI_MODEL,
                 contents=[user_content],
                 config={
@@ -345,7 +385,7 @@ class AIService:
         )
 
         try:
-            res = client.models.generate_content(
+            res = self.ai_client.models.generate_content(
                 model=settings.GEMINI_MODEL,
                 contents=[user_content],
                 config={
@@ -379,11 +419,10 @@ class AIService:
         Analyzes RFP questions and scope to identify financial, SLA, security,
         legal, and feasibility risks. Persists in RiskAssessment table.
         """
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_by_id(rfp_id)
         if not rfp:
             return []
 
-        # Gather questionnaire items
         questions_text = "\n".join([
             f"Requirement #{q.Sequence} [{q.Category}]: {q.QuestionText}"
             for q in rfp.questions[:30]
@@ -417,7 +456,7 @@ class AIService:
         )
 
         try:
-            res = client.models.generate_content(
+            res = self.ai_client.models.generate_content(
                 model=settings.GEMINI_MODEL,
                 contents=[user_content],
                 config={
@@ -441,11 +480,9 @@ class AIService:
                 }
             ]
 
-        # Clear existing auto-generated risks and persist new ones
         self.db.query(RiskAssessment).where(RiskAssessment.RfpId == rfp_id).delete()
-        created_risks = []
-        for r in raw_risks:
-            risk = RiskAssessment(
+        created_risks = [
+            RiskAssessment(
                 RfpId=rfp_id,
                 RiskDescription=r.get("risk_description", "Unspecified Risk"),
                 Severity=r.get("severity", "Medium"),
@@ -456,9 +493,9 @@ class AIService:
                 RecommendedAction=r.get("recommended_action", ""),
                 Status="Active",
             )
-            self.db.add(risk)
-            created_risks.append(risk)
-
+            for r in raw_risks
+        ]
+        self.db.add_all(created_risks)
         self.db.commit()
         return created_risks
 
@@ -469,20 +506,23 @@ class AIService:
         """
         Automatically classifies every requirement in an RFP into Compliant,
         Partially Compliant, Non-Compliant, or Needs Review based on repository proof.
+        Optimized: preloads existing ComplianceAssessment rows in 1 query (O(1) lookup)
+        and eager-loads RFP questions + assigned users to eliminate N+1 queries.
         """
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_by_id(rfp_id)
         if not rfp:
             return []
 
-        created_assessments = []
+        existing_map = self.enterprise_repo.get_compliance_map_by_rfp(rfp_id)
+        created_assessments: List[ComplianceAssessment] = []
+        new_assessments: List[ComplianceAssessment] = []
+
         for q in rfp.questions:
-            # Check existing
-            existing = self.db.query(ComplianceAssessment).filter_by(QuestionId=q.QuestionId).first()
+            existing = existing_map.get(q.QuestionId)
             if existing:
                 created_assessments.append(existing)
                 continue
 
-            # Find evidence
             ev = self.search_all_knowledge(q.QuestionText, category=q.Category, rfp_id=rfp_id, top_k=2)
             top_score = ev[0]["confidence_score"] if ev else 0.0
 
@@ -512,10 +552,13 @@ class AIService:
                 Reviewer="Compliance Lead",
                 Notes=f"Auto-evaluated using RAG evidence index (Score: {int(top_score*100)}%).",
             )
-            self.db.add(assessment)
+            new_assessments.append(assessment)
             created_assessments.append(assessment)
 
-        self.db.commit()
+        if new_assessments:
+            self.db.add_all(new_assessments)
+            self.db.commit()
+
         return created_assessments
 
     # -------------------------------------------------------------------------
@@ -531,7 +574,7 @@ class AIService:
         Context-aware conversational copilot that knows the active RFP,
         its questions, draft answers, risk radar, and compliance matrix.
         """
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_with_responses(rfp_id)
         if not rfp:
             return {
                 "reply": "Error: Could not locate the active RFP context.",
@@ -539,14 +582,17 @@ class AIService:
                 "references": [],
             }
 
-        # Synthesize active RFP context
         q_count = len(rfp.questions)
         answered = sum(1 for q in rfp.questions if q.responses)
         approved = sum(1 for q in rfp.questions if q.responses and q.responses[0].Status == "Approved")
-        unanswered = [f"#{q.Sequence} ({q.Category}): {q.QuestionText[:80]}..." for q in rfp.questions if not q.responses][:5]
+        unanswered = [
+            f"#{q.Sequence} ({q.Category}): {q.QuestionText[:80]}..."
+            for q in rfp.questions
+            if not q.responses
+        ][:5]
 
-        risks = list(self.db.scalars(select(RiskAssessment).where(RiskAssessment.RfpId == rfp_id)).all())
-        compliance = list(self.db.scalars(select(ComplianceAssessment).where(ComplianceAssessment.RfpId == rfp_id)).all())
+        risks = self.enterprise_repo.get_risks_by_rfp(rfp_id)
+        compliance = self.enterprise_repo.get_compliance_by_rfp(rfp_id)
 
         context_summary = (
             f"Active RFP: {rfp.Title} for {rfp.CustomerName}\n"
@@ -557,7 +603,6 @@ class AIService:
             f"Compliance Matrix: {len(compliance)} requirements mapped.\n"
         )
 
-        # Retrieve relevant knowledge chunks for user question
         evidence = self.search_all_knowledge(user_message, rfp_id=rfp_id, top_k=3)
         ev_text = "\n".join([f"- {e['document_name']} (p. {e['page']}): {e['excerpt']}" for e in evidence])
 
@@ -581,7 +626,7 @@ class AIService:
         )
 
         try:
-            res = client.models.generate_content(
+            res = self.ai_client.models.generate_content(
                 model=settings.GEMINI_MODEL,
                 contents=[user_content],
                 config={

@@ -45,12 +45,12 @@ import { RouterLink } from '@angular/router';
         </div>
       </div>
 
-      <!-- 6 Executive KPI Stat Cards (Monochrome Minimalist) -->
+      <!-- 6 Executive KPI Stat Cards (Modern Blue & Clean Accent Gradients) -->
       <div class="kpi-grid">
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Active RFPs</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-blue">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
@@ -59,7 +59,7 @@ import { RouterLink } from '@angular/router';
           </div>
           <div class="kpi-value">{{ analytics?.total_rfps ?? rfps.length }}</div>
           <div class="kpi-trend">
-            <span class="trend-main">● Production Ready</span>
+            <span class="trend-main"><span class="dot-indicator dot-green"></span> Production Ready</span>
             <span class="trend-sub">All client bids tracked</span>
           </div>
         </div>
@@ -67,7 +67,7 @@ import { RouterLink } from '@angular/router';
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Requirements Indexed</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-purple">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="16" x2="12" y2="12"></line>
@@ -77,7 +77,7 @@ import { RouterLink } from '@angular/router';
           </div>
           <div class="kpi-value">{{ analytics?.total_questions ?? totalQuestionsCount }}</div>
           <div class="kpi-trend">
-            <span class="trend-main">{{ analytics?.answered_questions ?? 0 }} Answered</span>
+            <span class="trend-main"><span class="dot-indicator dot-purple"></span> {{ analytics?.answered_questions ?? 0 }} Answered</span>
             <span class="trend-sub">Across active scopes</span>
           </div>
         </div>
@@ -85,7 +85,7 @@ import { RouterLink } from '@angular/router';
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Approval Compliance</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-emerald">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
@@ -94,7 +94,7 @@ import { RouterLink } from '@angular/router';
           </div>
           <div class="kpi-value">{{ (analytics?.overall_approval_rate ?? 0) | number:'1.0-0' }}%</div>
           <div class="kpi-trend">
-            <span class="trend-main">{{ analytics?.total_approved_responses ?? 0 }} Approved</span>
+            <span class="trend-main"><span class="dot-indicator dot-green"></span> {{ analytics?.total_approved_responses ?? 0 }} Approved</span>
             <span class="trend-sub">Zero unvetted submissions</span>
           </div>
         </div>
@@ -102,7 +102,7 @@ import { RouterLink } from '@angular/router';
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">RAG Knowledge Assets</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-amber">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -119,7 +119,7 @@ import { RouterLink } from '@angular/router';
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">AI Grounding Rate</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-cyan">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
               </svg>
@@ -135,7 +135,7 @@ import { RouterLink } from '@angular/router';
         <div class="glass-panel kpi-card">
           <div class="kpi-top">
             <span class="kpi-title">Autonomous Workflows</span>
-            <div class="kpi-icon-pill">
+            <div class="kpi-icon-pill icon-teal">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -469,14 +469,14 @@ import { RouterLink } from '@angular/router';
     .header-title {
       font-size: 1.65rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
       letter-spacing: -0.02em;
       margin-bottom: 6px;
     }
 
     .header-desc {
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: #64748b;
       max-width: 680px;
       line-height: 1.45;
     }
@@ -503,11 +503,21 @@ import { RouterLink } from '@angular/router';
     }
 
     .kpi-card {
-      padding: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      background: rgba(14, 14, 14, 0.75);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      transition: all var(--transition-fast);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border-color: #cbd5e1;
     }
 
     .kpi-top {
@@ -517,28 +527,56 @@ import { RouterLink } from '@angular/router';
     }
 
     .kpi-title {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
+      font-size: 0.775rem;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: 0.01em;
     }
 
     .kpi-icon-pill {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255, 255, 255, 0.06);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.85rem;
+    }
+
+    .icon-blue {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .icon-purple {
+      background: #f5f3ff;
+      color: #7c3aed;
+    }
+
+    .icon-emerald {
+      background: #ecfdf5;
+      color: #059669;
+    }
+
+    .icon-amber {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    .icon-cyan {
+      background: #eff6ff;
+      color: #4f46e5;
+    }
+
+    .icon-teal {
+      background: #ecfeff;
+      color: #0891b2;
     }
 
     .kpi-value {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: #ffffff;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #0f172a;
       font-family: var(--font-sans);
       letter-spacing: -0.03em;
       line-height: 1.1;
@@ -552,12 +590,30 @@ import { RouterLink } from '@angular/router';
     }
 
     .trend-main {
-      color: #e5e5e5;
-      font-weight: 500;
+      color: #334155;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-green {
+      background: #10b981;
+    }
+
+    .dot-purple {
+      background: #8b5cf6;
     }
 
     .trend-sub {
-      color: var(--text-dim);
+      color: #94a3b8;
       font-size: 0.675rem;
     }
 
@@ -575,10 +631,14 @@ import { RouterLink } from '@angular/router';
 
     /* RFP Table */
     .rfp-list-panel {
-      padding: 20px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
     }
 
     .panel-header {
@@ -589,18 +649,28 @@ import { RouterLink } from '@angular/router';
     }
 
     .panel-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
     }
 
     .panel-subtitle {
       font-size: 0.75rem;
-      color: var(--text-dim);
+      color: #64748b;
     }
 
     .search-bar {
       width: 280px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-full);
+      padding: 7px 14px;
+      font-size: 0.8rem;
+    }
+
+    .search-bar:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
     }
 
     .table-wrapper {
@@ -616,22 +686,23 @@ import { RouterLink } from '@angular/router';
     .enterprise-table th {
       padding: 10px 14px;
       font-size: 0.725rem;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: var(--text-dim);
-      border-bottom: 1px solid var(--glass-border);
+      color: #64748b;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
     }
 
     .enterprise-table td {
       padding: 14px;
       font-size: 0.85rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
     }
 
     .table-row:hover td {
-      background: rgba(255, 255, 255, 0.03);
+      background: #f8fafc;
     }
 
     .title-cell {
@@ -641,19 +712,19 @@ import { RouterLink } from '@angular/router';
     }
 
     .rfp-title-link {
-      color: #ffffff;
+      color: #0f172a;
       font-weight: 600;
       text-decoration: none;
       transition: color var(--transition-fast);
     }
 
     .rfp-title-link:hover {
-      color: #d4d4d4;
+      color: #2563eb;
     }
 
     .rfp-id-tag {
       font-size: 0.7rem;
-      color: var(--text-dim);
+      color: #94a3b8;
       font-family: var(--font-mono);
     }
 
@@ -661,25 +732,25 @@ import { RouterLink } from '@angular/router';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: var(--text-muted);
+      color: #334155;
     }
 
     .client-avatar {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.7rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-weight: 700;
+      color: #2563eb;
     }
 
     .due-date-cell {
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.8rem;
     }
 
@@ -698,12 +769,12 @@ import { RouterLink } from '@angular/router';
     }
 
     .empty-icon {
-      font-size: 2rem;
+      font-size: 2.2rem;
       margin-bottom: 8px;
     }
 
     .empty-text {
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.875rem;
       margin-bottom: 14px;
     }
@@ -716,53 +787,60 @@ import { RouterLink } from '@angular/router';
     }
 
     .widget-card {
-      padding: 18px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
     }
 
     .widget-title {
       font-size: 0.95rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .widget-desc {
       font-size: 0.775rem;
-      color: var(--text-muted);
-      line-height: 1.4;
+      color: #64748b;
+      line-height: 1.45;
     }
 
     .quick-dropzone {
-      border: 1.5px dashed rgba(255, 255, 255, 0.2);
+      border: 1.5px dashed #bfdbfe;
       border-radius: var(--radius-md);
       padding: 24px 16px;
       text-align: center;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.02);
+      background: #f8fafc;
       transition: all var(--transition-fast);
     }
 
     .quick-dropzone:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.45);
+      background: #eff6ff;
+      border-color: #3b82f6;
     }
 
     .drop-icon {
-      color: #ffffff;
+      color: #2563eb;
       margin-bottom: 8px;
     }
 
     .drop-text {
       font-size: 0.825rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-weight: 700;
+      color: #0f172a;
     }
 
     .drop-sub {
       font-size: 0.7rem;
-      color: var(--text-dim);
+      color: #64748b;
       margin-top: 2px;
     }
 
@@ -782,20 +860,20 @@ import { RouterLink } from '@angular/router';
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #ffffff;
+      background: #2563eb;
       margin-top: 6px;
       flex-shrink: 0;
     }
 
     .feature-title {
       font-size: 0.8rem;
-      font-weight: 600;
-      color: #ffffff;
+      font-weight: 700;
+      color: #0f172a;
     }
 
     .feature-sub {
       font-size: 0.725rem;
-      color: var(--text-dim);
+      color: #64748b;
       line-height: 1.35;
     }
 
@@ -806,8 +884,8 @@ import { RouterLink } from '@angular/router';
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -818,10 +896,11 @@ import { RouterLink } from '@angular/router';
     .modal-card {
       width: 520px;
       max-width: 100%;
-      padding: 24px;
+      padding: 26px;
       border-radius: var(--radius-xl);
-      background: #0f0f0f;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
       animation: fadeIn 0.2s ease forwards;
     }
 
@@ -830,20 +909,26 @@ import { RouterLink } from '@angular/router';
       align-items: center;
       justify-content: space-between;
       margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
     }
 
     .modal-title {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #ffffff;
+      color: #0f172a;
     }
 
     .modal-close {
       background: transparent;
       border: none;
-      color: var(--text-dim);
+      color: #94a3b8;
       font-size: 1.1rem;
       cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: #0f172a;
     }
 
     .modal-form {

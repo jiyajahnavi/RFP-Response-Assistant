@@ -2,32 +2,26 @@ import io
 import json
 import logging
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
 
+from app.core.config import settings
+from app.core.exceptions import EntityNotFoundException
 from app.models.entities import (
-    RFP,
-    RFPQuestion,
-    RFPResponse,
-    ResponseVersion,
-    ResponseLibrary,
-    DocumentKnowledge,
-    DocumentChunk,
-    ComplianceAssessment,
-    RiskAssessment,
     AIWorkflowRun,
     AuditLog,
+    DocumentChunk,
+    DocumentKnowledge,
     Notification,
-    ApplicationUser,
-    RfpStatus,
-    QuestionStatus,
+    RFPResponse,
     ResponseStatus,
+    ResponseVersion,
 )
+from app.repositories.rfp_repository import RFPRepository
+from app.repositories.workflow_repository import EnterpriseRepository
 from app.services.ai_service import AIService
-from app.core.exceptions import EntityNotFoundException, DomainValidationException
-from app.utils.document_parser import parse_document
+from app.services.gemini_service import client as default_gemini_client
 
 logger = logging.getLogger("rfp_assistant.services.enterprise")
 
@@ -35,10 +29,7 @@ logger = logging.getLogger("rfp_assistant.services.enterprise")
 class EnterpriseWorkflowEngine:
     """
     Autonomous 11-Step Proposal Workflow Execution Engine.
-    Executes and tracks:
-    1. Upload RFP -> 2. Content Extraction -> 3. Categorization -> 4. Requirements Analysis ->
-    5. Compliance Mapping -> 6. Risk Detection -> 7. Evidence Retrieval -> 8. Draft Generation ->
-    9. Quality Evaluation -> 10. Approval Routing -> 11. Final Export Preparation
+    Uses Constructor Injection for AIService, RFPRepository, and EnterpriseRepository.
     """
 
     STEPS = [
@@ -55,21 +46,24 @@ class EnterpriseWorkflowEngine:
         "Final Proposal Package Ready",
     ]
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        ai_service: Optional[AIService] = None,
+        rfp_repo: Optional[RFPRepository] = None,
+        enterprise_repo: Optional[EnterpriseRepository] = None,
+    ):
         self.db = db
-        self.ai = AIService(db)
+        self.rfp_repo = rfp_repo or RFPRepository(db)
+        self.enterprise_repo = enterprise_repo or EnterpriseRepository(db)
+        self.ai = ai_service or AIService(db, rfp_repo=self.rfp_repo, enterprise_repo=self.enterprise_repo)
 
     def start_or_resume_workflow(self, rfp_id: int) -> AIWorkflowRun:
-        rfp = self.db.get(RFP, rfp_id)
+        rfp = self.rfp_repo.get_with_responses(rfp_id)
         if not rfp:
             raise EntityNotFoundException("RFP", rfp_id)
 
-        # Find existing run or create new
-        run = self.db.scalars(
-            select(AIWorkflowRun)
-            .where(AIWorkflowRun.RfpId == rfp_id)
-            .order_by(AIWorkflowRun.RunId.desc())
-        ).first()
+        run = self.enterprise_repo.get_latest_workflow_run(rfp_id)
 
         if not run:
             run = AIWorkflowRun(
@@ -84,44 +78,37 @@ class EnterpriseWorkflowEngine:
             self.db.commit()
             self.db.refresh(run)
 
-        # Progress through autonomous pipeline steps
         steps_log = run.StepsData or {}
 
         try:
-            # Step 1 & 2: Content extracted
             steps_log["step_1"] = {"name": self.STEPS[0], "status": "Completed", "timestamp": str(datetime.now(timezone.utc))}
             steps_log["step_2"] = {"name": self.STEPS[1], "status": "Completed", "questions_count": len(rfp.questions)}
 
-            # Step 3: Categorize Questions
             run.CurrentStep = 3
             run.StepName = self.STEPS[2]
-            steps_log["step_3"] = {"name": self.STEPS[2], "status": "Completed", "categories": list(set([q.Category for q in rfp.questions if q.Category]))}
+            steps_log["step_3"] = {"name": self.STEPS[2], "status": "Completed", "categories": list({q.Category for q in rfp.questions if q.Category})}
 
-            # Step 4: Analyze Requirements
             run.CurrentStep = 4
             run.StepName = self.STEPS[3]
             steps_log["step_4"] = {"name": self.STEPS[3], "status": "Completed", "total": len(rfp.questions)}
 
-            # Step 5: Compliance Mapping
             run.CurrentStep = 5
             run.StepName = self.STEPS[4]
             comp_items = self.ai.generate_compliance_matrix(rfp_id)
             steps_log["step_5"] = {"name": self.STEPS[4], "status": "Completed", "mapped_items": len(comp_items)}
 
-            # Step 6: Risk Radar
             run.CurrentStep = 6
             run.StepName = self.STEPS[5]
             risks = self.ai.analyze_rfp_risks(rfp_id)
             steps_log["step_6"] = {"name": self.STEPS[5], "status": "Completed", "risks_identified": len(risks)}
 
-            # Step 7 & 8: Retrieve Evidence & Generate Drafts for pending items
             run.CurrentStep = 7
             run.StepName = self.STEPS[6]
             steps_log["step_7"] = {"name": self.STEPS[6], "status": "Completed"}
 
             run.CurrentStep = 8
             run.StepName = self.STEPS[7]
-            generated_count = 0
+            generated_pairs = []
             for q in rfp.questions:
                 if not q.responses:
                     draft_data = self.ai.generate_grounded_response(q.QuestionText, category=q.Category, rfp_id=rfp_id)
@@ -140,28 +127,28 @@ class EnterpriseWorkflowEngine:
                         UpdatedDate=now,
                     )
                     self.db.add(resp)
-                    self.db.commit()
-                    self.db.refresh(resp)
+                    generated_pairs.append((resp, now))
 
-                    # Initial Version
-                    ver = ResponseVersion(
+            if generated_pairs:
+                self.db.flush()
+                versions = [
+                    ResponseVersion(
                         ResponseId=resp.ResponseId,
                         ResponseText=resp.ResponseText,
                         VersionNumber=1,
-                        UpdatedDate=now,
+                        UpdatedDate=ts,
                         ChangeDescription="Initial AI Grounded Generation",
                     )
-                    self.db.add(ver)
-                    generated_count += 1
+                    for resp, ts in generated_pairs
+                ]
+                self.db.add_all(versions)
 
-            steps_log["step_8"] = {"name": self.STEPS[7], "status": "Completed", "drafts_generated": generated_count}
+            steps_log["step_8"] = {"name": self.STEPS[7], "status": "Completed", "drafts_generated": len(generated_pairs)}
 
-            # Step 9: Quality Audit on Responses
             run.CurrentStep = 9
             run.StepName = self.STEPS[8]
             steps_log["step_9"] = {"name": self.STEPS[8], "status": "Completed"}
 
-            # Step 10: Human Approval Gate
             run.CurrentStep = 10
             run.StepName = self.STEPS[9]
             run.Status = "Waiting_Approval"
@@ -186,9 +173,36 @@ class DocumentKnowledgeService:
     Supports PDF, DOCX, XLSX, and TXT files.
     """
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        ai_service: Optional[AIService] = None,
+        enterprise_repo: Optional[EnterpriseRepository] = None,
+        ai_client: Optional[Any] = None,
+    ):
         self.db = db
-        self.ai = AIService(db)
+        self.enterprise_repo = enterprise_repo or EnterpriseRepository(db)
+        self.ai_client = ai_client if ai_client is not None else default_gemini_client
+        self.ai = ai_service or AIService(db, ai_client=self.ai_client, enterprise_repo=self.enterprise_repo)
+
+    def _build_chunk(
+        self,
+        doc_id: int,
+        chunk_idx: int,
+        chunk_text: str,
+        page: int,
+        heading: str,
+    ) -> DocumentChunk:
+        emb = self.ai.get_embedding(chunk_text)
+        return DocumentChunk(
+            DocumentId=doc_id,
+            ChunkIndex=chunk_idx,
+            Content=chunk_text,
+            PageNumber=page,
+            SectionHeading=heading,
+            EmbeddingJson=json.dumps(emb) if emb else None,
+            TokenCount=len(chunk_text.split()),
+        )
 
     def ingest_knowledge_document(
         self,
@@ -215,16 +229,35 @@ class DocumentKnowledgeService:
         self.db.refresh(doc)
 
         try:
-            # 1. Extract text and pages
             text_blocks: List[Dict[str, Any]] = []
 
             if ext == "pdf":
                 from pypdf import PdfReader
-                reader = PdfReader(io.BytesIO(file_bytes))
-                for p_idx, page in enumerate(reader.pages, start=1):
-                    p_text = page.extract_text() or ""
-                    if p_text.strip():
-                        text_blocks.append({"page": p_idx, "text": p_text, "heading": f"Page {p_idx}"})
+                try:
+                    reader = PdfReader(io.BytesIO(file_bytes))
+                    for p_idx, page in enumerate(reader.pages, start=1):
+                        p_text = page.extract_text() or ""
+                        if p_text.strip():
+                            text_blocks.append({"page": p_idx, "text": p_text, "heading": f"Page {p_idx}"})
+                except Exception:
+                    pass
+
+                if not text_blocks:
+                    try:
+                        from google.genai import types
+                        pdf_part = types.Part.from_bytes(data=file_bytes, mime_type="application/pdf")
+                        ocr_prompt = (
+                            "Extract all visible text from this document for an enterprise knowledge base. "
+                            "Preserve sections, policies, tables, and clauses accurately."
+                        )
+                        response = self.ai_client.models.generate_content(
+                            model=settings.GEMINI_MODEL,
+                            contents=[pdf_part, ocr_prompt],
+                        )
+                        if response and response.text:
+                            text_blocks.append({"page": 1, "text": response.text, "heading": "Scanned Document Content (OCR)"})
+                    except Exception as ocr_e:
+                        logger.warning("PDF Knowledge OCR fallback error: %s", ocr_e)
 
             elif ext == "docx":
                 import docx
@@ -244,48 +277,36 @@ class DocumentKnowledgeService:
                     if sheet_text.strip():
                         text_blocks.append({"page": 1, "text": sheet_text, "heading": f"Sheet: {sheet}"})
 
-            else:  # txt fallback
+            else:
                 text_blocks.append({"page": 1, "text": file_bytes.decode("utf-8", errors="ignore"), "heading": "General"})
 
-            # 2. Chunking (approx ~500 chars with overlap) & Embedding
-            created_chunks = []
+            # O(N) linear-time chunking using list join instead of string concatenation
+            created_chunks: List[DocumentChunk] = []
             chunk_idx = 1
             for block in text_blocks:
-                content = block["text"]
-                # Split roughly into paragraphs/sentences
-                paragraphs = [p.strip() for p in content.split("\n") if p.strip()]
-                buffer = ""
-                for p in paragraphs:
-                    if len(buffer) + len(p) < 600:
-                        buffer += " " + p
-                    else:
-                        if buffer.strip():
-                            emb = self.ai.get_embedding(buffer.strip())
-                            c = DocumentChunk(
-                                DocumentId=doc.DocumentId,
-                                ChunkIndex=chunk_idx,
-                                Content=buffer.strip(),
-                                PageNumber=block["page"],
-                                SectionHeading=block["heading"],
-                                EmbeddingJson=json.dumps(emb) if emb else None,
-                                TokenCount=len(buffer.split()),
-                            )
-                            created_chunks.append(c)
-                            chunk_idx += 1
-                        buffer = p
+                paragraphs = [p.strip() for p in block["text"].split("\n") if p.strip()]
+                buffer_parts: List[str] = []
+                buffer_len = 0
 
-                if buffer.strip():
-                    emb = self.ai.get_embedding(buffer.strip())
-                    c = DocumentChunk(
-                        DocumentId=doc.DocumentId,
-                        ChunkIndex=chunk_idx,
-                        Content=buffer.strip(),
-                        PageNumber=block["page"],
-                        SectionHeading=block["heading"],
-                        EmbeddingJson=json.dumps(emb) if emb else None,
-                        TokenCount=len(buffer.split()),
+                for p in paragraphs:
+                    if buffer_len + len(p) < 600:
+                        buffer_parts.append(p)
+                        buffer_len += len(p) + 1
+                    else:
+                        if buffer_parts:
+                            chunk_text = " ".join(buffer_parts).strip()
+                            created_chunks.append(
+                                self._build_chunk(doc.DocumentId, chunk_idx, chunk_text, block["page"], block["heading"])
+                            )
+                            chunk_idx += 1
+                        buffer_parts = [p]
+                        buffer_len = len(p)
+
+                if buffer_parts:
+                    chunk_text = " ".join(buffer_parts).strip()
+                    created_chunks.append(
+                        self._build_chunk(doc.DocumentId, chunk_idx, chunk_text, block["page"], block["heading"])
                     )
-                    created_chunks.append(c)
                     chunk_idx += 1
 
             self.db.add_all(created_chunks)
@@ -305,8 +326,13 @@ class DocumentKnowledgeService:
 class AuditNotificationService:
     """Enterprise Audit Logging & Notification Dispatcher."""
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        enterprise_repo: Optional[EnterpriseRepository] = None,
+    ):
         self.db = db
+        self.enterprise_repo = enterprise_repo or EnterpriseRepository(db)
 
     def log(
         self,

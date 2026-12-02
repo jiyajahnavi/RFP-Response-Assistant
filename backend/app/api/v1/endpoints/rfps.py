@@ -1,7 +1,6 @@
 from typing import List
-from fastapi import APIRouter, Depends, Query, status, UploadFile, File
-from sqlalchemy.orm import Session
-from app.core.database import get_db
+from fastapi import APIRouter, Query, status, UploadFile, File
+from app.core.dependencies import RFPServiceDep
 from app.schemas.rfp import (
     RFPResponseSchema,
     RFPDetailResponse,
@@ -12,7 +11,6 @@ from app.schemas.rfp import (
     DocumentIngestionResponse,
     ErrorDetail,
 )
-from app.services.rfp_service import RFPService
 
 router = APIRouter()
 
@@ -24,11 +22,10 @@ router = APIRouter()
     description="Retrieves a list of RFPs from the database with pagination.",
 )
 def list_rfps(
+    service: RFPServiceDep,
     skip: int = Query(0, ge=0, description="Offset items"),
     limit: int = Query(20, ge=1, le=100, description="Page limit"),
-    db: Session = Depends(get_db),
 ):
-    service = RFPService(db)
     return service.list_rfps(skip=skip, limit=limit)
 
 
@@ -41,9 +38,8 @@ def list_rfps(
 )
 def create_rfp(
     rfp_in: RFPCreate,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.create_rfp(rfp_in)
 
 
@@ -58,9 +54,8 @@ def create_rfp(
 )
 def get_rfp_by_id(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.get_rfp_by_id(rfp_id)
 
 
@@ -76,9 +71,8 @@ def get_rfp_by_id(
 def update_rfp(
     rfp_id: int,
     rfp_in: RFPUpdate,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.update_rfp(rfp_id, rfp_in)
 
 
@@ -93,9 +87,8 @@ def update_rfp(
 )
 def delete_rfp(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     service.delete_rfp(rfp_id)
     return None
 
@@ -111,9 +104,8 @@ def delete_rfp(
 )
 def list_questions(
     rfp_id: int,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.list_questions(rfp_id)
 
 
@@ -130,9 +122,8 @@ def list_questions(
 def create_question(
     rfp_id: int,
     question_in: QuestionCreate,
-    db: Session = Depends(get_db),
+    service: RFPServiceDep,
 ):
-    service = RFPService(db)
     return service.create_question(rfp_id, question_in)
 
 
@@ -142,18 +133,17 @@ def create_question(
     status_code=status.HTTP_201_CREATED,
     responses={
         status.HTTP_404_NOT_FOUND: {"model": ErrorDetail, "description": "RFP not found"},
-        status.HTTP_400_BAD_REQUEST: {"model": ErrorDetail, "description": "Invalid file or parsing error"}
+        status.HTTP_400_BAD_REQUEST: {"model": ErrorDetail, "description": "Invalid file or parsing error"},
     },
     summary="Ingest RFP Questionnaire Document",
     description="Uploads and extracts questions from PDF, DOCX, or XLSX questionnaire documents with automatic sequence numbering and category classification.",
 )
 async def ingest_rfp_document(
     rfp_id: int,
+    service: RFPServiceDep,
     file: UploadFile = File(..., description="PDF, DOCX, or XLSX questionnaire file"),
-    db: Session = Depends(get_db),
 ):
     contents = await file.read()
-    service = RFPService(db)
     created_questions = service.ingest_document(rfp_id, file.filename or "unknown", contents)
     return DocumentIngestionResponse(
         filename=file.filename or "unknown",

@@ -6,6 +6,14 @@ from docx import Document
 import openpyxl
 from app.utils.classifier import classify_question
 
+# Pre-compiled regex patterns to avoid O(N) repeated compilation inside loops
+_QUESTION_START_PATTERN = re.compile(
+    r"^((q(uestion)?\s*\d+[\.:\)]?)|(\d+(\.\d+)*[\.\)\:]))\s+",
+    re.IGNORECASE,
+)
+_DOCX_TABLE_PREFIX_PATTERN = re.compile(r"^(\d+|Q\d+)[\.\)]", re.IGNORECASE)
+_SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=\?)\s+")
+
 
 def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
     """
@@ -16,21 +24,15 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
     extracted = []
     current_question = []
 
-    # Regex for numbered question start: e.g. "1.", "1)", "1.1", "Q1:", "Q1.", "Question 1:"
-    question_start_pattern = re.compile(
-        r"^((q(uestion)?\s*\d+[\.:\)]?)|(\d+(\.\d+)*[\.\)\:]))\s+",
-        re.IGNORECASE
-    )
-
     for line in lines:
-        if question_start_pattern.match(line):
+        if _QUESTION_START_PATTERN.match(line):
             if current_question:
                 q_text = " ".join(current_question).strip()
                 if len(q_text) > 5:
                     extracted.append(q_text)
                 current_question = []
             # Strip initial numbering identifier
-            cleaned = question_start_pattern.sub("", line).strip()
+            cleaned = _QUESTION_START_PATTERN.sub("", line).strip()
             current_question.append(cleaned)
         elif line.endswith("?") and not current_question:
             extracted.append(line)
@@ -47,7 +49,7 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
 
     # Fallback: If no structured numbered items were detected, treat sentences ending with '?' as questions
     if not extracted:
-        sentences = re.split(r"(?<=\?)\s+", raw_text)
+        sentences = _SENTENCE_SPLIT_PATTERN.split(raw_text)
         for s in sentences:
             s_clean = s.strip()
             if s_clean.endswith("?") and len(s_clean) > 8:
@@ -57,14 +59,62 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
 
 
 def parse_pdf(file_bytes: bytes) -> List[Dict[str, Any]]:
-    reader = PdfReader(io.BytesIO(file_bytes))
+    """
+    Parses PDF questionnaire documents.
+    1. First uses pypdf for direct programmatic text stream extraction.
+    2. If text extracted is minimal (< 40 characters, e.g. scanned document / raster images),
+       automatically falls back to Gemini Multimodal Document OCR (Vision) to extract questions.
+    """
     all_text = []
-    for page in reader.pages:
-        text = page.extract_text()
-        if text:
-            all_text.append(text)
-    full_text = "\n".join(all_text)
-    return extract_questions_from_text(full_text)
+    try:
+        reader = PdfReader(io.BytesIO(file_bytes))
+        for page in reader.pages:
+            text = page.extract_text()
+            if text:
+                all_text.append(text)
+    except Exception as e:
+        pass
+
+    full_text = "\n".join(all_text).strip()
+
+    # If selectable text exists and has reasonable content, extract questions from it
+    if len(full_text) >= 40:
+        extracted = extract_questions_from_text(full_text)
+        if extracted:
+            return extracted
+
+    # OCR Fallback: Scanned PDF or Image-based PDF where pypdf returns empty or gibberish
+    try:
+        from google.genai import types
+        from app.services.gemini_service import client
+        from app.core.config import settings
+
+        pdf_part = types.Part.from_bytes(data=file_bytes, mime_type="application/pdf")
+        prompt = (
+            "You are an expert RFP document shredder and OCR parser. "
+            "Examine this document (including scanned pages, images, and tables). "
+            "Extract every distinct requirement, question, prompt, or compliance inquiry as a list. "
+            "Return the extracted questions formatted with one question per line starting with a number like '1. ', '2. '."
+        )
+
+        response = client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[pdf_part, prompt]
+        )
+
+        if response and response.text:
+            ocr_text = response.text.strip()
+            ocr_extracted = extract_questions_from_text(ocr_text)
+            if ocr_extracted:
+                return ocr_extracted
+            # If line parser didn't match numbering, split lines
+            lines = [l.strip() for l in ocr_text.splitlines() if len(l.strip()) > 10]
+            return [{"QuestionText": l, "Category": classify_question(l)} for l in lines]
+    except Exception as ocr_err:
+        pass
+
+    # Final fallback if OCR was unavailable
+    return extract_questions_from_text(full_text) if full_text else []
 
 
 def parse_docx(file_bytes: bytes) -> List[Dict[str, Any]]:
@@ -76,7 +126,7 @@ def parse_docx(file_bytes: bytes) -> List[Dict[str, Any]]:
         for row in table.rows:
             cells = [c.text.strip() for c in row.cells if c.text.strip()]
             for cell in cells:
-                if len(cell) > 10 and (cell.endswith("?") or re.match(r"^(\d+|Q\d+)[\.\)]", cell, re.I)):
+                if len(cell) > 10 and (cell.endswith("?") or _DOCX_TABLE_PREFIX_PATTERN.match(cell)):
                     extracted.append(cell)
 
     # 2. Extract from paragraphs
@@ -88,7 +138,7 @@ def parse_docx(file_bytes: bytes) -> List[Dict[str, Any]]:
 
     # Add table questions first if any
     for q in extracted:
-        clean_q = re.sub(r"^((q(uestion)?\s*\d+[\.:\)]?)|(\d+(\.\d+)*[\.\)\:]))\s+", "", q, flags=re.I).strip()
+        clean_q = _QUESTION_START_PATTERN.sub("", q).strip()
         if clean_q not in seen:
             seen.add(clean_q)
             combined_questions.append({

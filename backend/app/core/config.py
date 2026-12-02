@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import List, Union, Optional
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -50,4 +51,10 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Cached singleton provider for application Settings (used for FastAPI DI)."""
+    return Settings()
+
+
+settings = get_settings()
