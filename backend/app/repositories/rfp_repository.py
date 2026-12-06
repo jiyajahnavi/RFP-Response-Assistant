@@ -19,11 +19,17 @@ class RFPRepository:
         return list(self.db.scalars(query).all())
 
     def get_by_id(self, rfp_id: int) -> Optional[RFP]:
-        """Fetch a single RFP by primary key including questions and assigned user."""
+        """Fetch a single RFP by primary key including questions, assigned user, and responses."""
         query = (
             select(RFP)
             .options(
-                selectinload(RFP.questions).selectinload(RFPQuestion.assigned_user)
+                selectinload(RFP.questions).selectinload(RFPQuestion.assigned_user),
+                selectinload(RFP.questions)
+                .selectinload(RFPQuestion.responses)
+                .selectinload(RFPResponse.approver),
+                selectinload(RFP.questions)
+                .selectinload(RFPQuestion.responses)
+                .selectinload(RFPResponse.versions),
             )
             .where(RFP.RfpId == rfp_id)
         )

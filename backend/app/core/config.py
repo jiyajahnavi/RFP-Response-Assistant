@@ -30,6 +30,19 @@ class Settings(BaseSettings):
     AZURE_OPENAI_DEPLOYMENT_NAME: Optional[str] = "gpt-4o"
     AZURE_OPENAI_EMBEDDING_DEPLOYMENT: Optional[str] = "text-embedding-ada-002"
 
+    # Local ChromaDB & RAG Vector Store Configuration
+    CHROMA_PERSIST_DIRECTORY: str = "./chroma_db"
+    CHROMA_COLLECTION_DOCUMENTS: str = "rfp_document_chunks"
+    CHROMA_COLLECTION_LIBRARY: str = "rfp_response_library"
+    CHROMA_ANONYMIZED_TELEMETRY: bool = False
+    EMBEDDING_PROVIDER: str = "local"  # 'local' (all-MiniLM-L6-v2)
+    EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
+    UPLOAD_STORAGE_DIR: str = "./uploads/knowledge"
+    RAG_DEFAULT_TOP_K: int = 5
+    RAG_MIN_SIMILARITY_SCORE: float = 0.25
+    RAG_CHUNK_SIZE: int = 800
+    RAG_CHUNK_OVERLAP: int = 120
+
     # Authentication & Google OAuth
     JWT_SECRET: str = "63c4979c6df44f02f2d0abcc68d1ff579c80b0f52634032c6306f7320e4bacfd"
     GOOGLE_CLIENT_ID: Optional[str] = None

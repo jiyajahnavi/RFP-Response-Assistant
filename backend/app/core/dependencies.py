@@ -30,6 +30,7 @@ from app.services.enterprise_service import (
 )
 from app.services.gemini_service import get_gemini_client
 from app.services.rfp_service import RFPService
+from app.services.vector_store import ChromaVectorStore, get_chroma_vector_store
 from app.services.workflow_service import ExportAnalyticsService, WorkflowService
 
 
@@ -42,6 +43,10 @@ def get_app_settings() -> Settings:
 
 def get_ai_client() -> Any:
     return get_gemini_client()
+
+
+def get_vector_store() -> ChromaVectorStore:
+    return get_chroma_vector_store()
 
 
 # -----------------------------------------------------------------------------
@@ -68,8 +73,9 @@ def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
 # -----------------------------------------------------------------------------
 def get_rfp_service(
     rfp_repo: RFPRepository = Depends(get_rfp_repository),
+    vector_store: ChromaVectorStore = Depends(get_vector_store),
 ) -> RFPService:
-    return RFPService(repository=rfp_repo)
+    return RFPService(repository=rfp_repo, vector_store=vector_store)
 
 
 def get_ai_service(
@@ -78,6 +84,7 @@ def get_ai_service(
     enterprise_repo: EnterpriseRepository = Depends(get_enterprise_repository),
     response_repo: ResponseRepository = Depends(get_response_repository),
     rfp_repo: RFPRepository = Depends(get_rfp_repository),
+    vector_store: ChromaVectorStore = Depends(get_vector_store),
 ) -> AIService:
     return AIService(
         db=db,
@@ -85,6 +92,7 @@ def get_ai_service(
         enterprise_repo=enterprise_repo,
         response_repo=response_repo,
         rfp_repo=rfp_repo,
+        vector_store=vector_store,
     )
 
 
@@ -92,8 +100,9 @@ def get_workflow_service(
     db: Session = Depends(get_db),
     response_repo: ResponseRepository = Depends(get_response_repository),
     rfp_repo: RFPRepository = Depends(get_rfp_repository),
+    vector_store: ChromaVectorStore = Depends(get_vector_store),
 ) -> WorkflowService:
-    return WorkflowService(db=db, response_repo=response_repo, rfp_repo=rfp_repo)
+    return WorkflowService(db=db, response_repo=response_repo, rfp_repo=rfp_repo, vector_store=vector_store)
 
 
 def get_export_analytics_service(
@@ -122,12 +131,14 @@ def get_document_knowledge_service(
     ai_service: AIService = Depends(get_ai_service),
     enterprise_repo: EnterpriseRepository = Depends(get_enterprise_repository),
     ai_client: Any = Depends(get_ai_client),
+    vector_store: ChromaVectorStore = Depends(get_vector_store),
 ) -> DocumentKnowledgeService:
     return DocumentKnowledgeService(
         db=db,
         ai_service=ai_service,
         enterprise_repo=enterprise_repo,
         ai_client=ai_client,
+        vector_store=vector_store,
     )
 
 
@@ -161,3 +172,4 @@ EnterpriseWorkflowEngineDep = Annotated[EnterpriseWorkflowEngine, Depends(get_en
 DocumentKnowledgeServiceDep = Annotated[DocumentKnowledgeService, Depends(get_document_knowledge_service)]
 AuditNotificationServiceDep = Annotated[AuditNotificationService, Depends(get_audit_notification_service)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+VectorStoreDep = Annotated[ChromaVectorStore, Depends(get_vector_store)]

@@ -305,6 +305,11 @@ import { RouterLink } from '@angular/router';
               <input type="date" class="input-enterprise" [(ngModel)]="newRfp.DueDate" name="dueDate" />
             </div>
 
+            <div class="form-group">
+              <label class="form-label">Est. Project Value (USD, Optional)</label>
+              <input type="number" min="0" step="1000" class="input-enterprise" [(ngModel)]="newRfp.EstimatedValue" name="estimatedValue" placeholder="e.g. 250000" />
+            </div>
+
             <!-- Drag & Drop RFP Document (PDF / DOCX / XLSX) -->
             <div class="form-group">
               <label class="form-label">RFP Questionnaire Document (Optional)</label>
@@ -1274,6 +1279,7 @@ export class RfpDashboardComponent implements OnInit {
       CustomerName: '',
       Description: '',
       DueDate: '',
+      EstimatedValue: null,
       Status: 'Draft',
     };
     this.showCreateModal = true;
@@ -1335,8 +1341,21 @@ export class RfpDashboardComponent implements OnInit {
 
     this.isSubmitting = true;
     const fileToIngest = this.selectedRfpFile;
+    const payload: Partial<RFP> = {
+      Title: this.newRfp.Title,
+      CustomerName: this.newRfp.CustomerName,
+      Description: this.newRfp.Description || undefined,
+      DueDate: this.newRfp.DueDate ? this.newRfp.DueDate : undefined,
+      EstimatedValue:
+        this.newRfp.EstimatedValue !== null &&
+        this.newRfp.EstimatedValue !== undefined &&
+        String(this.newRfp.EstimatedValue).trim() !== ''
+          ? Number(this.newRfp.EstimatedValue)
+          : undefined,
+      Status: this.newRfp.Status || 'Draft',
+    };
 
-    this.api.createRFP(this.newRfp).subscribe({
+    this.api.createRFP(payload).subscribe({
       next: (created) => {
         if (fileToIngest) {
           this.api.ingestDocument(created.RfpId, fileToIngest).subscribe({

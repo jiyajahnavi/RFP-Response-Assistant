@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
-from app.core.dependencies import ExportAnalyticsServiceDep
+from app.core.dependencies import AuditNotificationServiceDep, ExportAnalyticsServiceDep, RFPRepositoryDep
 from app.schemas.rfp import AnalyticsResponse
 
 router = APIRouter()
@@ -28,8 +28,17 @@ def get_analytics(
 def export_rfp_docx(
     rfp_id: int,
     service: ExportAnalyticsServiceDep,
+    rfp_repo: RFPRepositoryDep,
+    audit_service: AuditNotificationServiceDep,
 ):
     file_stream = service.export_docx(rfp_id)
+    rfp = rfp_repo.get_by_id(rfp_id)
+    audit_service.log(
+        action="PROPOSAL_EXPORTED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={"rfp_id": rfp_id, "rfp_title": rfp.Title if rfp else None, "format": "DOCX"},
+    )
     filename = f"RFP_{rfp_id}_Proposal_Package.docx"
     return StreamingResponse(
         file_stream,
@@ -46,8 +55,17 @@ def export_rfp_docx(
 def export_rfp_xlsx(
     rfp_id: int,
     service: ExportAnalyticsServiceDep,
+    rfp_repo: RFPRepositoryDep,
+    audit_service: AuditNotificationServiceDep,
 ):
     file_stream = service.export_xlsx(rfp_id)
+    rfp = rfp_repo.get_by_id(rfp_id)
+    audit_service.log(
+        action="PROPOSAL_EXPORTED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={"rfp_id": rfp_id, "rfp_title": rfp.Title if rfp else None, "format": "XLSX"},
+    )
     filename = f"RFP_{rfp_id}_Questionnaire.xlsx"
     return StreamingResponse(
         file_stream,
@@ -64,8 +82,17 @@ def export_rfp_xlsx(
 def export_rfp_pdf(
     rfp_id: int,
     service: ExportAnalyticsServiceDep,
+    rfp_repo: RFPRepositoryDep,
+    audit_service: AuditNotificationServiceDep,
 ):
     file_stream = service.export_pdf(rfp_id)
+    rfp = rfp_repo.get_by_id(rfp_id)
+    audit_service.log(
+        action="PROPOSAL_EXPORTED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={"rfp_id": rfp_id, "rfp_title": rfp.Title if rfp else None, "format": "PDF"},
+    )
     filename = f"RFP_{rfp_id}_Proposal_Package.pdf"
     return StreamingResponse(
         file_stream,

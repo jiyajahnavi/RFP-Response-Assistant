@@ -1,69 +1,213 @@
 import io
+import json
+import logging
 import re
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Optional
 from pypdf import PdfReader
 from docx import Document
 import openpyxl
 from app.utils.classifier import classify_question
 
-# Pre-compiled regex patterns to avoid O(N) repeated compilation inside loops
+logger = logging.getLogger("rfp_assistant.utils.document_parser")
+
+# Pre-compiled regex patterns
 _QUESTION_START_PATTERN = re.compile(
     r"^((q(uestion)?\s*\d+[\.:\)]?)|(\d+(\.\d+)*[\.\)\:]))\s+",
     re.IGNORECASE,
 )
+_EXPLICIT_Q_LABEL_PATTERN = re.compile(r"^q(uestion)?\s*\d+[\.:\)]\s+", re.IGNORECASE)
+_SECTION_HEADING_PATTERN = re.compile(
+    r"^(\d+(\.\d+)*\.?\s+)?(introduction|overview|background|about\s+(the\s+)?company|executive\s+summary|"
+    r"table\s+of\s+contents|appendix|business\s+context|scope\s+of\s+work|document\s+control|glossary|"
+    r"confidential|page\s+\d+)",
+    re.IGNORECASE,
+)
+_INTERROGATIVE_OR_PROMPT_PATTERN = re.compile(
+    r"^(how|what|why|when|where|which|who|does|do|did|is|are|can|could|will|would|should|has|have|"
+    r"describe|explain|provide|list|specify|detail|outline|confirm|demonstrate|state|identify|please)\b",
+    re.IGNORECASE,
+)
+_REQUIREMENT_MODAL_PATTERN = re.compile(
+    r"\b(shall|must|required\s+to|needs?\s+to|should\s+support|support\s+for|must\s+be\s+able\s+to|"
+    r"minimum\s+of|sla|compliance|guarantee|integrate\s+with)\b",
+    re.IGNORECASE,
+)
 _DOCX_TABLE_PREFIX_PATTERN = re.compile(r"^(\d+|Q\d+)[\.\)]", re.IGNORECASE)
-_SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=\?)\s+")
+_SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=[\?\.\!])\s+")
+
+
+def _is_non_question_heading(text: str) -> bool:
+    clean = text.strip()
+    if not clean or len(clean) < 10:
+        return True
+    if clean.endswith("?"):
+        return False
+    if _SECTION_HEADING_PATTERN.match(clean) and len(clean.split()) <= 12:
+        return True
+    words = clean.split()
+    # Short title-like heading without verb/question indicators
+    if len(words) <= 6 and not _INTERROGATIVE_OR_PROMPT_PATTERN.match(clean) and not _REQUIREMENT_MODAL_PATTERN.search(clean):
+        return True
+    return False
+
+
+def _looks_like_question_or_requirement(text: str) -> bool:
+    clean = text.strip()
+    if len(clean) < 12 or _is_non_question_heading(clean):
+        return False
+    if clean.endswith("?"):
+        return True
+    if _INTERROGATIVE_OR_PROMPT_PATTERN.match(clean):
+        return True
+    if _REQUIREMENT_MODAL_PATTERN.search(clean) and len(clean.split()) >= 5:
+        return True
+    return False
 
 
 def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
     """
-    Extracts distinct questions from raw multiline text.
-    Handles numbered patterns (e.g. '1.', 'Q1:', '1.1', '[1]', etc.) or question mark endings.
+    Extracts distinct questions and actionable RFP requirements from raw multiline text.
+    Filters out narrative company overview prose and bare section headings.
     """
     lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
-    extracted = []
-    current_question = []
+    candidates: List[str] = []
+    current_question: List[str] = []
+    current_is_explicit_q = False
+
+    def _flush_current() -> None:
+        nonlocal current_question, current_is_explicit_q
+        if not current_question:
+            return
+        q_text = " ".join(current_question).strip()
+        if current_is_explicit_q or _looks_like_question_or_requirement(q_text):
+            candidates.append(q_text)
+        current_question = []
+        current_is_explicit_q = False
 
     for line in lines:
-        if _QUESTION_START_PATTERN.match(line):
-            if current_question:
-                q_text = " ".join(current_question).strip()
-                if len(q_text) > 5:
-                    extracted.append(q_text)
-                current_question = []
-            # Strip initial numbering identifier
+        if _EXPLICIT_Q_LABEL_PATTERN.match(line):
+            _flush_current()
             cleaned = _QUESTION_START_PATTERN.sub("", line).strip()
-            current_question.append(cleaned)
-        elif line.endswith("?") and not current_question:
-            extracted.append(line)
+            if cleaned:
+                current_question = [cleaned]
+                current_is_explicit_q = True
+        elif _QUESTION_START_PATTERN.match(line):
+            _flush_current()
+            cleaned = _QUESTION_START_PATTERN.sub("", line).strip()
+            # Only start accumulating if it isn't obviously a section header like "1. Introduction"
+            if cleaned and not _is_non_question_heading(cleaned):
+                current_question = [cleaned]
+                current_is_explicit_q = False
+        elif line.endswith("?"):
+            if current_question and not " ".join(current_question).endswith("?"):
+                current_question.append(line)
+                _flush_current()
+            else:
+                _flush_current()
+                candidates.append(line)
         else:
             if current_question:
-                current_question.append(line)
-            elif line.endswith("?"):
-                extracted.append(line)
+                # Stop absorbing if the line is a new heading or too long prose
+                if _is_non_question_heading(line) or len(" ".join(current_question)) > 350:
+                    _flush_current()
+                else:
+                    current_question.append(line)
 
-    if current_question:
-        q_text = " ".join(current_question).strip()
-        if len(q_text) > 5:
-            extracted.append(q_text)
+    _flush_current()
 
-    # Fallback: If no structured numbered items were detected, treat sentences ending with '?' as questions
+    # Extract any individual sentences ending with '?' from raw text if candidates look thin
+    explicit_question_sentences: List[str] = []
+    for sent in _SENTENCE_SPLIT_PATTERN.split(raw_text):
+        s_clean = re.sub(r"\s+", " ", sent).strip()
+        s_clean = _QUESTION_START_PATTERN.sub("", s_clean).strip()
+        if s_clean.endswith("?") and len(s_clean) > 12 and not _is_non_question_heading(s_clean):
+            explicit_question_sentences.append(s_clean)
+
+    # Prefer crisp '?' sentences when multiple exist and numbered parsing grabbed prose
+    final_questions: List[str] = []
+    seen = set()
+    source_list = explicit_question_sentences if len(explicit_question_sentences) >= 2 and len(candidates) < len(explicit_question_sentences) else candidates
+    for q in source_list:
+        norm = re.sub(r"\s+", " ", q).strip()
+        if len(norm) > 10 and norm.lower() not in seen:
+            seen.add(norm.lower())
+            final_questions.append(norm)
+
+    if not final_questions:
+        for q in explicit_question_sentences:
+            if q.lower() not in seen:
+                seen.add(q.lower())
+                final_questions.append(q)
+
+    return [{"QuestionText": q, "Category": classify_question(q)} for q in final_questions]
+
+
+def _extract_questions_with_gemini(raw_text: str) -> List[Dict[str, Any]]:
+    """
+    Use Gemini 2.5 Flash to distill real vendor-facing RFP questions from prose/structured RFP documents,
+    ignoring company intro boilerplate and bare section titles.
+    """
+    try:
+        from app.core.config import settings
+        from app.services.gemini_service import client
+
+        if not settings.GEMINI_API_KEY:
+            return []
+
+        prompt = (
+            "You are an expert Enterprise RFP Analyst. "
+            "Extract every actionable vendor question or compliance/technical requirement that the vendor must answer "
+            "from the following RFP document text.\n"
+            "RULES:\n"
+            "1. Ignore company background/overview paragraphs, table of contents, headers, footers, and bare section titles.\n"
+            "2. Format each item as a clear, concise, standalone question ending with '?' (or a direct prompt like 'Describe how your solution...').\n"
+            "3. Keep each question focused on one topic (1-2 sentences max).\n"
+            "4. Return ONLY a valid JSON array of strings, e.g. [\"How does your platform support MFA?\", ...].\n\n"
+            f"=== RFP DOCUMENT TEXT ===\n{raw_text[:24000]}"
+        )
+        res = client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[prompt],
+            config={
+                "response_mime_type": "application/json",
+                "temperature": 0.1,
+            },
+        )
+        if res and res.text:
+            items = json.loads(res.text)
+            if isinstance(items, list):
+                cleaned: List[Dict[str, Any]] = []
+                seen = set()
+                for q in items:
+                    if isinstance(q, str):
+                        qt = re.sub(r"\s+", " ", q).strip()
+                        if len(qt) > 10 and qt.lower() not in seen:
+                            seen.add(qt.lower())
+                            cleaned.append({"QuestionText": qt, "Category": classify_question(qt)})
+                return cleaned
+    except Exception as exc:
+        logger.debug("Gemini question distillation skipped/failed: %s", exc)
+    return []
+
+
+def _needs_llm_distillation(extracted: List[Dict[str, Any]], full_text: str) -> bool:
+    """Detect whether deterministic extraction yielded headings/prose rather than real questions."""
+    if not full_text or len(full_text.strip()) < 80:
+        return False
     if not extracted:
-        sentences = _SENTENCE_SPLIT_PATTERN.split(raw_text)
-        for s in sentences:
-            s_clean = s.strip()
-            if s_clean.endswith("?") and len(s_clean) > 8:
-                extracted.append(s_clean)
-
-    return [{"QuestionText": q, "Category": classify_question(q)} for q in extracted]
+        return True
+    question_mark_ratio = sum(1 for item in extracted if item["QuestionText"].strip().endswith("?")) / len(extracted)
+    if question_mark_ratio < 0.35:
+        return True
+    return False
 
 
 def parse_pdf(file_bytes: bytes) -> List[Dict[str, Any]]:
     """
     Parses PDF questionnaire documents.
-    1. First uses pypdf for direct programmatic text stream extraction.
-    2. If text extracted is minimal (< 40 characters, e.g. scanned document / raster images),
-       automatically falls back to Gemini Multimodal Document OCR (Vision) to extract questions.
+    1. Extracts text per page via pypdf.
+    2. Distills clean RFP questions (using Gemini when text is prose/section-based, with deterministic fallback).
+    3. Falls back to Gemini Multimodal OCR for scanned PDFs.
     """
     all_text = []
     try:
@@ -72,14 +216,17 @@ def parse_pdf(file_bytes: bytes) -> List[Dict[str, Any]]:
             text = page.extract_text()
             if text:
                 all_text.append(text)
-    except Exception as e:
+    except Exception:
         pass
 
     full_text = "\n".join(all_text).strip()
 
-    # If selectable text exists and has reasonable content, extract questions from it
     if len(full_text) >= 40:
         extracted = extract_questions_from_text(full_text)
+        if _needs_llm_distillation(extracted, full_text):
+            distilled = _extract_questions_with_gemini(full_text)
+            if distilled:
+                return distilled
         if extracted:
             return extracted
 
@@ -93,8 +240,9 @@ def parse_pdf(file_bytes: bytes) -> List[Dict[str, Any]]:
         prompt = (
             "You are an expert RFP document shredder and OCR parser. "
             "Examine this document (including scanned pages, images, and tables). "
-            "Extract every distinct requirement, question, prompt, or compliance inquiry as a list. "
-            "Return the extracted questions formatted with one question per line starting with a number like '1. ', '2. '."
+            "Extract every distinct vendor-facing question or requirement as a list of clear questions. "
+            "Ignore background/overview prose and bare section titles. "
+            "Return one question per line starting with '1. ', '2. '."
         )
 
         response = client.models.generate_content(
@@ -107,13 +255,11 @@ def parse_pdf(file_bytes: bytes) -> List[Dict[str, Any]]:
             ocr_extracted = extract_questions_from_text(ocr_text)
             if ocr_extracted:
                 return ocr_extracted
-            # If line parser didn't match numbering, split lines
             lines = [l.strip() for l in ocr_text.splitlines() if len(l.strip()) > 10]
             return [{"QuestionText": l, "Category": classify_question(l)} for l in lines]
-    except Exception as ocr_err:
+    except Exception:
         pass
 
-    # Final fallback if OCR was unavailable
     return extract_questions_from_text(full_text) if full_text else []
 
 
@@ -136,10 +282,9 @@ def parse_docx(file_bytes: bytes) -> List[Dict[str, Any]]:
     combined_questions = []
     seen = set()
 
-    # Add table questions first if any
     for q in extracted:
         clean_q = _QUESTION_START_PATTERN.sub("", q).strip()
-        if clean_q not in seen:
+        if clean_q and not _is_non_question_heading(clean_q) and clean_q not in seen:
             seen.add(clean_q)
             combined_questions.append({
                 "QuestionText": clean_q,
@@ -151,6 +296,11 @@ def parse_docx(file_bytes: bytes) -> List[Dict[str, Any]]:
             seen.add(item["QuestionText"])
             combined_questions.append(item)
 
+    if _needs_llm_distillation(combined_questions, para_text):
+        distilled = _extract_questions_with_gemini(para_text)
+        if distilled:
+            return distilled
+
     return combined_questions
 
 
@@ -161,7 +311,6 @@ def parse_xlsx(file_bytes: bytes) -> List[Dict[str, Any]]:
 
     for sheetname in wb.sheetnames:
         sheet = wb[sheetname]
-        # Identify headers if present
         header_indices = {}
         for row_idx, row in enumerate(sheet.iter_rows(values_only=True), start=1):
             if row_idx == 1:
@@ -186,7 +335,6 @@ def parse_xlsx(file_bytes: bytes) -> List[Dict[str, Any]]:
                     if cat_val and isinstance(cat_val, str):
                         category = cat_val.strip()
             else:
-                # Scan cells in the row for question text
                 for cell in row:
                     if cell and isinstance(cell, str) and (cell.strip().endswith("?") or len(cell.strip()) > 15):
                         q_text = cell.strip()

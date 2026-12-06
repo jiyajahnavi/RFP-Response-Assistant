@@ -1,3 +1,4 @@
+import html
 import io
 import logging
 from datetime import datetime, timezone
@@ -42,10 +43,12 @@ class WorkflowService:
         db: Session,
         response_repo: Optional[ResponseRepository] = None,
         rfp_repo: Optional[RFPRepository] = None,
+        vector_store: Optional[Any] = None,
     ):
         self.db = db
         self.response_repo = response_repo or ResponseRepository(db)
         self.rfp_repo = rfp_repo or RFPRepository(db)
+        self.vector_store = vector_store
 
     def get_response_for_question(self, question_id: int) -> Optional[RFPResponse]:
         question = self.rfp_repo.get_question_by_id(question_id)
@@ -232,7 +235,20 @@ class WorkflowService:
             SourceRfpId=source_rfp_id,
             CreatedDate=datetime.now(timezone.utc),
         )
-        return self.response_repo.create_library_entry(library_entry)
+        created = self.response_repo.create_library_entry(library_entry)
+        if self.vector_store is not None:
+            try:
+                self.vector_store.upsert_library_entry(
+                    library_id=created.LibraryId,
+                    question=created.Question,
+                    answer=created.Answer,
+                    category=created.Category,
+                    technology=created.Technology,
+                    source_rfp_id=created.SourceRfpId,
+                )
+            except Exception as exc:
+                logger.warning("Failed to sync promoted library entry %d to ChromaDB: %s", created.LibraryId, exc)
+        return created
 
     def get_audit_trail(self, response_id: int) -> List[ResponseVersion]:
         """Fetch all immutable historical versions for a response."""
@@ -350,20 +366,34 @@ class ExportAnalyticsService:
 
         doc.add_paragraph("―" * 50)
 
-        meta_table = doc.add_table(rows=3, cols=2)
-        meta_table.autofit = True
+        approved_count = sum(1 for q in rfp.questions if q.responses and q.responses[0].Status == ResponseStatus.APPROVED.value)
+
+        rfp_hdr = doc.add_paragraph()
+        rfp_hdr.add_run("1. RFP & Client Details").bold = True
         data = [
-            ("Client Name:", rfp.CustomerName),
+            ("RFP Reference ID:", f"RFP-{rfp.RfpId}"),
+            ("RFP Title:", rfp.Title),
+            ("Client / Organization:", rfp.CustomerName),
             ("RFP Status:", rfp.Status),
             ("Target Submission Date:", rfp.DueDate.strftime('%Y-%m-%d') if rfp.DueDate else "N/A"),
+            ("Estimated Project Value:", f"${rfp.EstimatedValue:,.2f}" if rfp.EstimatedValue is not None else "Not Specified"),
+            ("Reviewed & Approved Questions:", f"{approved_count} / {len(rfp.questions)}"),
         ]
+        meta_table = doc.add_table(rows=len(data), cols=2)
+        meta_table.autofit = True
         for idx, (label, val) in enumerate(data):
             r = meta_table.rows[idx]
             r.cells[0].paragraphs[0].add_run(label).bold = True
             r.cells[1].paragraphs[0].add_run(val)
 
-        doc.add_paragraph().add_run("1. Executive Summary & Questionnaire Matrix").bold = True
+        summary_hdr = doc.add_paragraph()
+        summary_hdr.paragraph_format.space_before = Pt(12)
+        summary_hdr.add_run("2. Executive Summary").bold = True
         doc.add_paragraph(rfp.Description or "This proposal addresses all technical, architectural, and commercial requirements outlined in the client's RFP questionnaire.")
+
+        qa_hdr = doc.add_paragraph()
+        qa_hdr.paragraph_format.space_before = Pt(12)
+        qa_hdr.add_run("3. Questionnaire Responses").bold = True
 
         for q in rfp.questions:
             q_header = doc.add_paragraph()
@@ -527,25 +557,27 @@ class ExportAnalyticsService:
             spaceAfter=8,
         )
 
+        approved_count = sum(1 for q in rfp.questions if q.responses and q.responses[0].Status == ResponseStatus.APPROVED.value)
         elements = []
-        elements.append(Paragraph(f"PROPOSAL PACKAGE: {rfp.Title}", title_style))
+        elements.append(Paragraph(f"PROPOSAL PACKAGE: {html.escape(rfp.Title)}", title_style))
         elements.append(Paragraph(
-            f"Client: <b>{rfp.CustomerName}</b> &nbsp;|&nbsp; Due Date: <b>{rfp.DueDate.strftime('%Y-%m-%d') if rfp.DueDate else 'N/A'}</b> &nbsp;|&nbsp; Generated: <b>{datetime.now().strftime('%Y-%m-%d')}</b>",
+            f"RFP ID: <b>RFP-{rfp.RfpId}</b> &nbsp;|&nbsp; Client: <b>{html.escape(rfp.CustomerName)}</b> &nbsp;|&nbsp; Status: <b>{html.escape(rfp.Status)}</b> &nbsp;|&nbsp; Due Date: <b>{rfp.DueDate.strftime('%Y-%m-%d') if rfp.DueDate else 'N/A'}</b> &nbsp;|&nbsp; Approved: <b>{approved_count}/{len(rfp.questions)}</b> &nbsp;|&nbsp; Generated: <b>{datetime.now().strftime('%Y-%m-%d')}</b>",
             subtitle_style,
         ))
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CCCCCC"), spaceAfter=15))
 
-        elements.append(Paragraph("<b>Executive Summary:</b> " + (rfp.Description or "Formal RFP response submission."), a_style))
+        elements.append(Paragraph("<b>RFP &amp; Client Details:</b> " + html.escape(rfp.Description or "Formal RFP response submission."), a_style))
         elements.append(Spacer(1, 15))
 
         for q in rfp.questions:
-            q_text = f"Q{q.Sequence}. [{q.Category or 'General'}] {q.QuestionText}"
+            q_text = f"Q{q.Sequence}. [{html.escape(q.Category or 'General')}] {html.escape(q.QuestionText)}"
             elements.append(Paragraph(q_text, q_style))
 
             if q.responses:
                 resp = q.responses[0]
-                elements.append(Paragraph(resp.ResponseText.replace("\n", "<br/>"), a_style))
-                meta_info = f"Status: <b>{resp.Status}</b> &nbsp;|&nbsp; AI Generated: <b>{'Yes' if resp.IsAIGenerated else 'No'}</b>"
+                safe_resp = html.escape(resp.ResponseText).replace("\n", "<br/>")
+                elements.append(Paragraph(safe_resp, a_style))
+                meta_info = f"Status: <b>{html.escape(resp.Status)}</b> &nbsp;|&nbsp; AI Generated: <b>{'Yes' if resp.IsAIGenerated else 'No'}</b>"
                 if resp.ApprovedDate:
                     meta_info += f" &nbsp;|&nbsp; Approved: {resp.ApprovedDate.strftime('%Y-%m-%d')}"
                 elements.append(Paragraph(meta_info, meta_style))

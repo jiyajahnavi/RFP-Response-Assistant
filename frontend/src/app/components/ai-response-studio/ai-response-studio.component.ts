@@ -209,7 +209,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
                   <span class="src-score">{{ ((src.confidence_score || 0.9) * 100) | number:'1.0-0' }}% Match</span>
                 </div>
                 <div class="src-title">{{ src.document_name }}</div>
-                <div class="src-loc">Section: {{ src.section }} • Page {{ src.page }}</div>
+                <div class="src-loc">Section: {{ src.section }} • Page {{ src.page }} • Chunk #{{ src.chunk_index ?? 1 }}</div>
                 <div class="src-excerpt">"{{ src.excerpt }}"</div>
               </div>
               <div *ngIf="!evidence?.sources?.length" class="empty-sources-msg" style="font-size: 0.75rem; color: #94a3b8; padding: 12px 0;">
@@ -807,13 +807,18 @@ export class AiResponseStudioComponent implements OnInit {
     this.api.generateAIDraft(this.selectedQuestion.QuestionId).subscribe({
       next: (res) => {
         this.editorText = res.draft_text;
+        if (res.saved_response) {
+          this.selectedQuestion!.response = res.saved_response;
+        }
         this.evidence = {
           question_id: this.selectedQuestion!.QuestionId,
           rfp_id: this.selectedRfpId!,
-          evidence_status: (res.evidence_status as any) || 'Fully Supported',
-          confidence_score: res.confidence_score || 0.92,
+          evidence_status: (res.evidence_status as any) || 'Partially Supported',
+          insufficient_evidence: res.insufficient_evidence || res.evidence_status === 'Unsupported',
+          confidence_score: res.confidence_score ?? 0,
           sources: res.sources || this.defaultSources,
-          why_this_answer: res.why_this_answer || 'Grounded in enterprise verified security controls and SLA agreements.',
+          retrieved_chunks: res.retrieved_chunks || [],
+          why_this_answer: res.why_this_answer || 'Grounded in ChromaDB enterprise knowledge base.',
           unsupported_claims: res.unsupported_claims || [],
           missing_information: res.missing_information || [],
         };

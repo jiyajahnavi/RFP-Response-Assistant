@@ -146,3 +146,26 @@ def test_document_ingestion_api(client, db_session):
     assert q_list[1]["Category"] == "Support & SLA"
     assert q_list[2]["Sequence"] == 3
     assert q_list[2]["Category"] == "Technical Architecture & Infrastructure"
+
+
+def test_extract_questions_filters_section_headings():
+    raw_text = """
+    1. Introduction & Company Overview
+    1.1 About the Company
+    Nexora Retail Technologies is an omnichannel retailer expanding across India.
+
+    2. Business Context & Requirements
+    2.1 Current Business Challenges
+    Legacy systems cannot scale for 50,000 SKUs.
+
+    3. Security & Compliance Questions
+    Q1: How does your platform enforce role-based access control and MFA?
+    Q2: What is your guaranteed SLA uptime and disaster recovery RTO?
+    """
+    extracted = extract_questions_from_text(raw_text)
+    texts = [item["QuestionText"] for item in extracted]
+    assert len(texts) == 2
+    assert any("role-based access control" in t for t in texts)
+    assert any("guaranteed SLA uptime" in t for t in texts)
+    assert not any("About the Company" in t for t in texts)
+    assert not any("Introduction & Company Overview" in t for t in texts)

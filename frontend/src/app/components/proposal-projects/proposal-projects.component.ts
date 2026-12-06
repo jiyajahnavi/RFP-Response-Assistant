@@ -170,6 +170,10 @@ interface ProposalProjectItem {
               <input type="date" [(ngModel)]="newProject.DueDate" />
             </div>
             <div class="form-group">
+              <label>Est. Project Value (USD, Optional)</label>
+              <input type="number" min="0" step="1000" [(ngModel)]="newProject.EstimatedValue" placeholder="e.g. 500000" />
+            </div>
+            <div class="form-group">
               <label>Executive Description & Scope</label>
               <textarea [(ngModel)]="newProject.Description" rows="3" placeholder="Core requirements, compliance mandates, and proposal objectives..."></textarea>
             </div>
@@ -621,11 +625,15 @@ export class ProposalProjectsComponent implements OnInit {
 
         this.projects = rfps.map((rfp) => {
           const progress = rfp.Status === 'Submitted' ? 100 : rfp.Status === 'Approved' ? 90 : 25;
+          const formattedValue =
+            rfp.EstimatedValue !== null && rfp.EstimatedValue !== undefined
+              ? `$${Number(rfp.EstimatedValue).toLocaleString()}`
+              : 'Not Specified';
           return {
             rfp,
             owner: 'Proposal Lead',
             progress,
-            dealValue: '$500K',
+            dealValue: formattedValue,
             riskCount: 0,
             unansweredCount: 0,
             approvalStatus: (rfp.Status as any) || 'In Progress',
@@ -685,7 +693,21 @@ export class ProposalProjectsComponent implements OnInit {
   createProject() {
     if (!this.newProject.Title || !this.newProject.CustomerName) return;
 
-    this.api.createRFP(this.newProject).subscribe({
+    const payload: Partial<RFP> = {
+      Title: this.newProject.Title,
+      CustomerName: this.newProject.CustomerName,
+      Description: this.newProject.Description || undefined,
+      DueDate: this.newProject.DueDate ? this.newProject.DueDate : undefined,
+      EstimatedValue:
+        this.newProject.EstimatedValue !== null &&
+        this.newProject.EstimatedValue !== undefined &&
+        String(this.newProject.EstimatedValue).trim() !== ''
+          ? Number(this.newProject.EstimatedValue)
+          : undefined,
+      Status: this.newProject.Status || 'In Progress',
+    };
+
+    this.api.createRFP(payload).subscribe({
       next: (created) => {
         this.openCreateModal = false;
         this.router.navigate(['/rfp', created.RfpId]);

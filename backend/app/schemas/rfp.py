@@ -61,6 +61,7 @@ class RFPQuestionBrief(BaseModel):
     Status: str
     AssignedTo: Optional[int] = None
     assigned_user: Optional[ApplicationUserResponse] = None
+    responses: List["RFPResponseDetail"] = []
     CreatedDate: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -72,6 +73,7 @@ class RFPBase(BaseModel):
     CustomerName: str = Field(..., min_length=1, max_length=255, description="Client or Customer organization name")
     Description: Optional[str] = None
     DueDate: Optional[datetime] = None
+    EstimatedValue: Optional[float] = Field(default=None, ge=0, description="Optional estimated project value")
     Status: str = Field(default="Draft", max_length=50)
 
 
@@ -84,6 +86,7 @@ class RFPUpdate(BaseModel):
     CustomerName: Optional[str] = Field(default=None, min_length=1, max_length=255)
     Description: Optional[str] = None
     DueDate: Optional[datetime] = None
+    EstimatedValue: Optional[float] = Field(default=None, ge=0)
     Status: Optional[str] = Field(default=None, max_length=50)
 
 
@@ -139,6 +142,15 @@ class RFPResponseDetail(BaseModel):
     ApprovedDate: Optional[datetime] = None
     approver: Optional[ApplicationUserResponse] = None
     versions: List[ResponseVersionResponse] = []
+    # RAG Evidence & Quality Metrics persisted in MySQL
+    EvidenceStatus: Optional[str] = None
+    ConfidenceScore: Optional[float] = None
+    SourceCitations: Optional[List[dict]] = None
+    WhyThisAnswer: Optional[str] = None
+    UnsupportedClaims: Optional[List[str]] = None
+    MissingInformation: Optional[List[str]] = None
+    QualityScore: Optional[float] = None
+    QualityAudit: Optional[dict] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -196,13 +208,18 @@ class LibrarySearchResponse(BaseModel):
 
 class AIGenerateDraftRequest(BaseModel):
     ContextNotes: Optional[str] = None
+    TopK: Optional[int] = Field(default=None, ge=1, le=20)
+    TenantId: Optional[str] = None
+    IncludeQualityAudit: bool = False
 
 
 class AIGenerateDraftResponse(BaseModel):
     draft_text: str
     confidence_score: float
     evidence_status: Optional[str] = "Partially Supported"
+    insufficient_evidence: bool = False
     sources: List[dict] = []
+    retrieved_chunks: List[dict] = []
     why_this_answer: Optional[str] = ""
     unsupported_claims: List[str] = []
     missing_information: List[str] = []
@@ -243,18 +260,25 @@ class AnalyticsResponse(BaseModel):
 # =============================================================================
 
 class EvidenceSourceItem(BaseModel):
+    source_type: Optional[str] = "document"
     document_id: Optional[int] = None
     document_name: str
     page: Optional[int] = None
+    chunk_index: Optional[int] = None
     section: Optional[str] = None
+    tenant_id: Optional[str] = None
+    rfp_id: Optional[int] = None
     excerpt: str
+    content: Optional[str] = None
     confidence_score: float
 
 
 class EvidenceAnalysisResponse(BaseModel):
     evidence_status: str  # Fully Supported, Partially Supported, Unsupported, Requires Human Review
+    insufficient_evidence: bool = False
     confidence_score: float
     sources: List[EvidenceSourceItem] = []
+    retrieved_chunks: List[EvidenceSourceItem] = []
     why_this_answer: str
     unsupported_claims: List[str] = []
     missing_information: List[str] = []
@@ -333,21 +357,95 @@ class RiskRadarOverview(BaseModel):
 class DocumentKnowledgeResponse(BaseModel):
     DocumentId: int
     RfpId: Optional[int] = None
+    TenantId: Optional[str] = "default"
     FileName: str
     FileType: str
     Department: Optional[str] = None
     Status: str
     TotalChunks: int
     FileSizeBytes: int
+    ContentHash: Optional[str] = None
+    ChromaCollection: Optional[str] = None
     UploadedDate: datetime
+    LastIndexedDate: Optional[datetime] = None
     ExpiresDate: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
+class DocumentChunkResponse(BaseModel):
+    ChunkId: int
+    DocumentId: int
+    RfpId: Optional[int] = None
+    TenantId: str
+    ChromaId: Optional[str] = None
+    ChunkIndex: int
+    Content: str
+    PageNumber: Optional[int] = None
+    SectionHeading: Optional[str] = None
+    TokenCount: Optional[int] = None
+    CreatedDate: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DocumentDetailResponse(DocumentKnowledgeResponse):
+    chunks: List[DocumentChunkResponse] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DocumentSearchRequest(BaseModel):
+    query: str = Field(..., min_length=2)
+    top_k: int = Field(default=5, ge=1, le=25)
+    tenant_id: Optional[str] = None
+    rfp_id: Optional[int] = None
+    document_id: Optional[int] = None
+    department: Optional[str] = None
+    include_global: bool = True
+    min_score: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class DocumentSearchResponse(BaseModel):
+    query: str
+    top_k: int
+    total_results: int
+    results: List[EvidenceSourceItem] = []
+
+
+class DocumentDeleteResponse(BaseModel):
+    document_id: int
+    filename: str
+    chroma_chunks_deleted: int
+    status: str = "Deleted"
+
+
+class DocumentSyncResponse(BaseModel):
+    documents_synced: int
+    chunks_upserted: int
+    orphans_removed: int
+    library_entries_synced: int
+    total_document_chunks: int
+    total_library_entries: int
+
+
+class RagStatusResponse(BaseModel):
+    persist_directory: str
+    embedding_model: str
+    embedding_provider: str
+    documents_collection: str
+    document_chunks_count: int
+    library_collection: str
+    library_entries_count: int
+    mysql_indexed_documents: int
+    mysql_total_chunks: int
+    in_sync: bool
+
+
 class CopilotChatRequest(BaseModel):
     message: str
     conversation_history: List[dict] = []  # [{role: "user"|"assistant", content: str}]
+    tenant_id: Optional[str] = None
 
 
 class CopilotChatResponse(BaseModel):
@@ -380,6 +478,9 @@ class AuditLogResponse(BaseModel):
     IpAddress: Optional[str] = None
     Timestamp: datetime
     user_display_name: Optional[str] = None
+    rfp_id: Optional[int] = None
+    rfp_title: Optional[str] = None
+    summary: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -395,3 +496,6 @@ class NotificationResponse(BaseModel):
     CreatedDate: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+RFPQuestionBrief.model_rebuild()

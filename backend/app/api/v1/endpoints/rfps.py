@@ -1,6 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Query, status, UploadFile, File
-from app.core.dependencies import RFPServiceDep
+from app.core.dependencies import AuditNotificationServiceDep, RFPServiceDep
 from app.schemas.rfp import (
     RFPResponseSchema,
     RFPDetailResponse,
@@ -39,8 +39,22 @@ def list_rfps(
 def create_rfp(
     rfp_in: RFPCreate,
     service: RFPServiceDep,
+    audit_service: AuditNotificationServiceDep,
 ):
-    return service.create_rfp(rfp_in)
+    created = service.create_rfp(rfp_in)
+    audit_service.log(
+        action="RFP_CREATED",
+        resource="RFP",
+        resource_id=str(created.RfpId),
+        user_id=created.CreatedBy,
+        details={
+            "rfp_id": created.RfpId,
+            "rfp_title": created.Title,
+            "customer_name": created.CustomerName,
+            "estimated_value": created.EstimatedValue,
+        },
+    )
+    return created
 
 
 @router.get(
@@ -72,8 +86,21 @@ def update_rfp(
     rfp_id: int,
     rfp_in: RFPUpdate,
     service: RFPServiceDep,
+    audit_service: AuditNotificationServiceDep,
 ):
-    return service.update_rfp(rfp_id, rfp_in)
+    updated = service.update_rfp(rfp_id, rfp_in)
+    audit_service.log(
+        action="RFP_UPDATED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={
+            "rfp_id": rfp_id,
+            "rfp_title": updated.Title,
+            "customer_name": updated.CustomerName,
+            "updated_fields": list(rfp_in.model_dump(exclude_unset=True).keys()),
+        },
+    )
+    return updated
 
 
 @router.delete(
@@ -88,8 +115,17 @@ def update_rfp(
 def delete_rfp(
     rfp_id: int,
     service: RFPServiceDep,
+    audit_service: AuditNotificationServiceDep,
 ):
+    existing = service.get_rfp_by_id(rfp_id)
+    rfp_title = existing.Title
     service.delete_rfp(rfp_id)
+    audit_service.log(
+        action="RFP_DELETED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={"rfp_id": rfp_id, "rfp_title": rfp_title},
+    )
     return None
 
 
@@ -141,10 +177,23 @@ def create_question(
 async def ingest_rfp_document(
     rfp_id: int,
     service: RFPServiceDep,
+    audit_service: AuditNotificationServiceDep,
     file: UploadFile = File(..., description="PDF, DOCX, or XLSX questionnaire file"),
 ):
     contents = await file.read()
     created_questions = service.ingest_document(rfp_id, file.filename or "unknown", contents)
+    rfp = service.get_rfp_by_id(rfp_id)
+    audit_service.log(
+        action="RFP_DOCUMENT_INGESTED",
+        resource="RFP",
+        resource_id=str(rfp_id),
+        details={
+            "rfp_id": rfp_id,
+            "rfp_title": rfp.Title,
+            "filename": file.filename or "unknown",
+            "questions_extracted": len(created_questions),
+        },
+    )
     return DocumentIngestionResponse(
         filename=file.filename or "unknown",
         rfp_id=rfp_id,

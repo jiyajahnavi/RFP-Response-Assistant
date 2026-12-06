@@ -1,14 +1,19 @@
 import logging
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional, Union
 from sqlalchemy.orm import Session
 from app.repositories.rfp_repository import RFPRepository
-from app.models.entities import RFP, RFPQuestion, ApplicationUser
+from app.models.entities import RFP, RFPQuestion, ApplicationUser, DocumentKnowledge
 from app.schemas.rfp import (
     RFPCreate,
     RFPUpdate,
     QuestionCreate,
     QuestionUpdate,
 )
+from app.core.config import settings
 from app.core.exceptions import EntityNotFoundException, DomainValidationException
 from app.utils.classifier import classify_question
 from app.utils.document_parser import parse_document
@@ -19,12 +24,13 @@ logger = logging.getLogger("rfp_assistant.services.rfp")
 class RFPService:
     """Service layer handling RFP and Question business logic via injected RFPRepository."""
 
-    def __init__(self, repository: Union[RFPRepository, Session]):
+    def __init__(self, repository: Union[RFPRepository, Session], vector_store: Optional[Any] = None):
         # Supports injected RFPRepository (preferred DI) and Session fallback for direct unit tests
         if isinstance(repository, Session):
             self.repository = RFPRepository(repository)
         else:
             self.repository = repository
+        self.vector_store = vector_store
 
     # --- RFP Operations ---
     def list_rfps(self, skip: int = 0, limit: int = 100) -> List[RFP]:
@@ -51,6 +57,7 @@ class RFPService:
             CustomerName=rfp_in.CustomerName,
             Description=rfp_in.Description,
             DueDate=rfp_in.DueDate,
+            EstimatedValue=rfp_in.EstimatedValue,
             Status=rfp_in.Status,
             CreatedBy=rfp_in.CreatedBy,
         )
@@ -70,6 +77,11 @@ class RFPService:
         logger.info("Deleting RFP with id: %d", rfp_id)
         rfp = self.get_rfp_by_id(rfp_id)
         self.repository.delete(rfp)
+        if self.vector_store is not None:
+            try:
+                self.vector_store.delete_rfp_documents(rfp_id)
+            except Exception as exc:
+                logger.warning("Failed to clean ChromaDB vectors for deleted rfp_id=%d: %s", rfp_id, exc)
 
     # --- Question Operations ---
     def list_questions(self, rfp_id: int) -> List[RFPQuestion]:
@@ -137,9 +149,41 @@ class RFPService:
         return user
 
     # --- Document Ingestion ---
+    def _save_rfp_source_document(self, rfp_id: int, filename: str, file_bytes: bytes) -> None:
+        """Persist uploaded RFP questionnaire file on disk and register in DocumentKnowledge for viewing."""
+        db = getattr(self.repository, "db", None)
+        if db is None:
+            return
+        try:
+            ext = filename.split(".")[-1].lower() if "." in filename else "bin"
+            safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(filename or "rfp_document"))
+            storage_dir = Path(settings.UPLOAD_STORAGE_DIR).resolve()
+            storage_dir.mkdir(parents=True, exist_ok=True)
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            target_path = storage_dir / f"rfp_{rfp_id}_{timestamp}_{safe_name}"
+            target_path.write_bytes(file_bytes)
+
+            doc_record = DocumentKnowledge(
+                RfpId=rfp_id,
+                TenantId="default",
+                FileName=filename,
+                FileType=ext,
+                Department="RFP Source Document",
+                Status="Stored",
+                TotalChunks=0,
+                FileSizeBytes=len(file_bytes),
+                StoragePath=str(target_path),
+                UploadedDate=datetime.now(timezone.utc),
+            )
+            db.add(doc_record)
+            db.commit()
+        except Exception as exc:
+            logger.warning("Failed to save uploaded RFP source document metadata: %s", exc)
+
     def ingest_document(self, rfp_id: int, filename: str, file_bytes: bytes) -> List[RFPQuestion]:
         """
         Parses questions from uploaded PDF, DOCX, or XLSX file,
+        stores the uploaded source document for viewing in the workbench,
         applies classification, automatically numbers sequences, and saves in batch.
         """
         self.get_rfp_by_id(rfp_id)
@@ -147,6 +191,8 @@ class RFPService:
 
         if not parsed_items:
             raise DomainValidationException("No questions could be extracted from the uploaded document.")
+
+        self._save_rfp_source_document(rfp_id, filename, file_bytes)
 
         current_max_seq = self.repository.get_max_sequence(rfp_id)
         questions_to_create = [

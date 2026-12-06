@@ -95,6 +95,7 @@ class RFP(Base):
     CustomerName = Column(String(255), nullable=False, index=True)
     Description = Column(Text, nullable=True)
     DueDate = Column(DateTime, nullable=True)
+    EstimatedValue = Column(Float, nullable=True)
     Status = Column(String(50), nullable=False, default=RfpStatus.DRAFT.value)
     CreatedBy = Column(Integer, ForeignKey("application_users.UserId"), nullable=True)
     CreatedDate = Column(DateTime, default=utcnow, nullable=False)
@@ -264,15 +265,19 @@ class DocumentKnowledge(Base):
 
     DocumentId = Column(Integer, primary_key=True, index=True, autoincrement=True)
     RfpId = Column(Integer, ForeignKey("rfps.RfpId", ondelete="CASCADE"), nullable=True, index=True)
+    TenantId = Column(String(100), nullable=False, default="default", index=True)
     FileName = Column(String(255), nullable=False)
     FileType = Column(String(20), nullable=False)  # pdf, docx, xlsx, txt
     Department = Column(String(100), nullable=True, default="Engineering")
     Status = Column(String(50), nullable=False, default="Uploaded")  # Uploaded, Processing, Indexed, Failed
     TotalChunks = Column(Integer, nullable=False, default=0)
     FileSizeBytes = Column(Integer, nullable=False, default=0)
+    ContentHash = Column(String(64), nullable=True, index=True)
+    ChromaCollection = Column(String(100), nullable=True)
     StoragePath = Column(String(500), nullable=True)
     UploadedBy = Column(Integer, ForeignKey("application_users.UserId"), nullable=True)
     UploadedDate = Column(DateTime, default=utcnow, nullable=False)
+    LastIndexedDate = Column(DateTime, nullable=True)
     ExpiresDate = Column(DateTime, nullable=True)
 
     # Relationships
@@ -282,16 +287,19 @@ class DocumentKnowledge(Base):
 
 
 class DocumentChunk(Base):
-    """Semantic chunk with Gemini embedding vector for RAG 2.0."""
+    """Semantic chunk with ChromaDB vector reference and metadata for RAG 2.0."""
     __tablename__ = "document_chunks"
 
     ChunkId = Column(Integer, primary_key=True, index=True, autoincrement=True)
     DocumentId = Column(Integer, ForeignKey("document_knowledge.DocumentId", ondelete="CASCADE"), nullable=False, index=True)
+    RfpId = Column(Integer, nullable=True, index=True)
+    TenantId = Column(String(100), nullable=False, default="default", index=True)
+    ChromaId = Column(String(128), nullable=True, unique=True, index=True)
     ChunkIndex = Column(Integer, nullable=False, default=0)
     Content = Column(Text, nullable=False)
     PageNumber = Column(Integer, nullable=True)
     SectionHeading = Column(String(255), nullable=True)
-    EmbeddingJson = Column(Text, nullable=True)  # Serialized vector representation
+    EmbeddingJson = Column(Text, nullable=True)  # Optional fallback serialized vector representation
     TokenCount = Column(Integer, nullable=True)
     CreatedDate = Column(DateTime, default=utcnow, nullable=False)
 

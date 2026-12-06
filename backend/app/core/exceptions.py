@@ -42,3 +42,12 @@ class DomainValidationException(AppException):
             status_code=400,
             details=details or {},
         )
+
+
+class DuplicateDocumentException(AppException):
+    def __init__(self, message: str, details: dict = None):
+        super().__init__(
+            message=message,
+            status_code=409,
+            details=details or {},
+        )

@@ -49,12 +49,24 @@ import { AuditLogItem } from '../../models/rfp.model';
 
             <div class="entry-card">
               <div class="entry-top">
-                <span class="action-badge">{{ log.Action }}</span>
-                <span class="entity-badge" *ngIf="log.EntityType">{{ log.EntityType }} #{{ log.EntityId }}</span>
+                <div class="entry-badges-left">
+                  <span class="action-badge" [ngClass]="getActionBadgeClass(log.Action)">{{ formatAction(log.Action) }}</span>
+                  <span class="rfp-target-badge" *ngIf="log.rfp_id || log.RfpId">
+                    RFP #{{ log.rfp_id || log.RfpId }}<ng-container *ngIf="log.rfp_title"> • {{ log.rfp_title }}</ng-container>
+                  </span>
+                  <span class="rfp-target-badge global-badge" *ngIf="!log.rfp_id && !log.RfpId">
+                    {{ log.Resource || log.EntityType || 'System' }}<ng-container *ngIf="log.ResourceId"> #{{ log.ResourceId }}</ng-container>
+                  </span>
+                </div>
+                <span class="entity-badge">By {{ log.user_display_name || 'System' }}</span>
               </div>
               <div class="entry-content">
-                <strong>User #{{ log.UserId || 1 }} performed action on RFP #{{ log.RfpId || 1 }}.</strong>
-                <p *ngIf="log.Details">{{ formatDetails(log.Details) }}</p>
+                <strong>{{ getHeadline(log) }}</strong>
+                <div class="detail-chips" *ngIf="getDetailChips(log.Details).length > 0">
+                  <span class="detail-chip" *ngFor="let chip of getDetailChips(log.Details)">
+                    <b>{{ chip.label }}:</b> {{ chip.value }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -187,7 +199,17 @@ import { AuditLogItem } from '../../models/rfp.model';
     .entry-top {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .entry-badges-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .action-badge {
@@ -195,8 +217,45 @@ import { AuditLogItem } from '../../models/rfp.model';
       font-weight: 800;
       background: #eff6ff;
       color: #2563eb;
+      padding: 3px 9px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-approved-log { background: #ecfdf5; color: #059669; }
+    .badge-ai-log { background: #f5f3ff; color: #6d28d9; }
+    .badge-warn-log { background: #fef2f2; color: #dc2626; }
+
+    .rfp-target-badge {
+      font-size: 0.725rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+
+    .global-badge {
+      color: #475569;
+      background: #f1f5f9;
+    }
+
+    .detail-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .detail-chip {
+      font-size: 0.725rem;
+      color: #475569;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       padding: 2px 8px;
-      border-radius: 4px;
+      border-radius: 6px;
     }
 
     .entity-badge {
@@ -256,21 +315,75 @@ export class ActivityAuditComponent implements OnInit {
 
   get filteredLogs(): AuditLogItem[] {
     if (!this.searchQuery) return this.logs;
+    const q = this.searchQuery.toLowerCase();
     return this.logs.filter(
       (l) =>
-        l.Action.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-        (l.EntityType && l.EntityType.toLowerCase().includes(this.searchQuery.toLowerCase()))
+        l.Action.toLowerCase().includes(q) ||
+        this.formatAction(l.Action).toLowerCase().includes(q) ||
+        (l.summary && l.summary.toLowerCase().includes(q)) ||
+        (l.rfp_title && l.rfp_title.toLowerCase().includes(q)) ||
+        (l.rfp_id && String(l.rfp_id).includes(q)) ||
+        (l.user_display_name && l.user_display_name.toLowerCase().includes(q)) ||
+        (l.Resource && l.Resource.toLowerCase().includes(q))
     );
   }
 
-  getDotClass(action: string) {
-    if (action.includes('Approve') || action.includes('Won')) return 'dot-green';
-    if (action.includes('Draft') || action.includes('AI')) return 'dot-purple';
-    return 'dot-blue';
+  formatAction(action: string): string {
+    return (action || '').replace(/_/g, ' ');
   }
 
-  formatDetails(details: any): string {
-    if (typeof details === 'string') return details;
-    return JSON.stringify(details);
+  getActionBadgeClass(action: string): string {
+    const a = (action || '').toUpperCase();
+    if (a.includes('APPROVE') || a.includes('EXPORT') || a.includes('CREATED')) return 'badge-approved-log';
+    if (a.includes('AI_') || a.includes('INDEXED') || a.includes('SYNC')) return 'badge-ai-log';
+    if (a.includes('DELETE') || a.includes('REJECT')) return 'badge-warn-log';
+    return '';
+  }
+
+  getHeadline(log: AuditLogItem): string {
+    if (log.summary) return log.summary;
+    const actor = log.user_display_name || (log.UserId ? `User #${log.UserId}` : 'System');
+    const rfpPart = log.rfp_id
+      ? `RFP #${log.rfp_id}${log.rfp_title ? ` (${log.rfp_title})` : ''}`
+      : `${log.Resource || 'Resource'}${log.ResourceId ? ` #${log.ResourceId}` : ''}`;
+    return `${actor} performed ${this.formatAction(log.Action).toLowerCase()} on ${rfpPart}.`;
+  }
+
+  getDetailChips(details: any): Array<{ label: string; value: string }> {
+    if (!details || typeof details !== 'object') return [];
+    const labelMap: Record<string, string> = {
+      customer_name: 'Client',
+      estimated_value: 'Est. Value',
+      filename: 'File',
+      questions_extracted: 'Questions',
+      question_sequence: 'Question #',
+      evidence_status: 'Evidence',
+      confidence_score: 'Confidence',
+      citations_count: 'Citations',
+      status: 'Status',
+      format: 'Format',
+      chunks: 'Chunks',
+      updated_fields: 'Updated',
+    };
+    const skip = new Set(['rfp_id', 'rfp_title', 'question_id', 'chroma_collection', 'tenant_id']);
+    const chips: Array<{ label: string; value: string }> = [];
+    for (const [key, val] of Object.entries(details)) {
+      if (skip.has(key) || val === null || val === undefined || val === '') continue;
+      let displayVal = Array.isArray(val) ? val.join(', ') : String(val);
+      if (key === 'estimated_value' && !Number.isNaN(Number(val))) {
+        displayVal = `$${Number(val).toLocaleString()}`;
+      } else if (key === 'confidence_score' && !Number.isNaN(Number(val))) {
+        displayVal = `${Math.round(Number(val) * 100)}%`;
+      }
+      chips.push({ label: labelMap[key] || key, value: displayVal });
+    }
+    return chips;
+  }
+
+  getDotClass(action: string) {
+    const a = (action || '').toUpperCase();
+    if (a.includes('APPROVE') || a.includes('WON') || a.includes('CREATED')) return 'dot-green';
+    if (a.includes('DRAFT') || a.includes('AI')) return 'dot-purple';
+    return 'dot-blue';
   }
 }

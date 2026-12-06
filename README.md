@@ -12,7 +12,7 @@ All 5 roadmap phases outlined in the architecture specification ([documentation.
 |---|---|---|---|
 | **Phase 1** | Backend Foundation & Database Setup | **COMPLETED** | FastAPI lifespan DB ping, 6 core SQLAlchemy models, Alembic migrations, CRUD baseline, Swagger UI. |
 | **Phase 2** | RFP & Question Management (CRUD & Ingestion) | **COMPLETED** | RFP & Question CRUD, Document Ingestion parser (PDF, DOCX, XLSX), auto-sequence numbering, category classifier, SME assignment. |
-| **Phase 3** | AI Generation & Response Library Search | **COMPLETED** | Semantic vector search (Gemini Embeddings), RAG knowledge retrieval, contextual drafting (Gemini 2.5 Flash), confidence scoring, citations, enforced `Draft` status invariant. |
+| **Phase 3** | AI Generation & Response Library Search | **COMPLETED** | Local ChromaDB persistent vector store (`all-MiniLM-L6-v2` embeddings), semantic RAG retrieval with metadata filtering, grounded drafting (Gemini 2.5 Flash), insufficient-evidence gating, citations, enforced `Draft` status invariant. |
 | **Phase 4** | Approval Workflow & Version Control | **COMPLETED** | Response state machine (`Draft` → `In Review` → `Approved` → `Rejected`), immutable audit trail in `ResponseVersion`, Promotion Gate (only `Approved` enter `ResponseLibrary`), reviewer attribution. |
 | **Phase 5** | Export, Analytics & Angular Frontend | **COMPLETED** | Angular 18+ SPA (Dashboard, Questionnaire Matrix, Approval Workbench, Knowledge Base Search), formatted exports (`.docx`, `.xlsx`, `.pdf`), progress tracking & SLA metrics. |
 
@@ -48,10 +48,12 @@ RFP Response Assistant/
 │   │   ├── repositories/
 │   │   │   └── rfp_repository.py # Repository data access layer
 │   │   ├── services/
-│   │   │   ├── rfp_service.py      # Core business logic & document ingestion
-│   │   │   ├── ai_service.py       # Gemini RAG & Semantic vector search
-│   │   │   ├── workflow_service.py # State machine, promotion gate, exports & analytics
-│   │   │   └── gemini_service.py   # Google GenAI client
+│   │   │   ├── rfp_service.py        # Core business logic & document ingestion
+│   │   │   ├── vector_store.py       # Persistent ChromaDB & all-MiniLM-L6-v2 local embeddings
+│   │   │   ├── ai_service.py         # ChromaDB RAG retrieval & Gemini 2.5 Flash synthesis
+│   │   │   ├── enterprise_service.py # Document chunking, indexing, sync & workflow engine
+│   │   │   ├── workflow_service.py   # State machine, promotion gate, exports & analytics
+│   │   │   └── gemini_service.py     # Google GenAI client
 │   │   ├── utils/
 │   │   │   ├── classifier.py       # Category classification engine
 │   │   │   └── document_parser.py  # PDF, DOCX, XLSX questionnaire extractor
@@ -108,10 +110,16 @@ RFP Response Assistant/
 3. **Configure Environment Variables**:
    Update `.env` in the root:
    ```ini
-   DATABASE_URL="sqlite:///./rfp_assistant.db" # or MySQL / SQL Server
+   DATABASE_URL="mysql+pymysql://root:root@localhost:3306/rfp_assistant" # or sqlite:///./rfp_assistant.db
    GEMINI_API_KEY="your-gemini-api-key"
    GEMINI_MODEL="gemini-2.5-flash"
-   GEMINI_EMBEDDING_MODEL="gemini-embedding-001"
+
+   # Local ChromaDB & Embeddings (No Chroma Cloud or extra API keys)
+   CHROMA_PERSIST_DIRECTORY="./chroma_db"
+   EMBEDDING_PROVIDER="local"
+   EMBEDDING_MODEL_NAME="all-MiniLM-L6-v2"
+   RAG_DEFAULT_TOP_K=5
+   RAG_MIN_SIMILARITY_SCORE=0.25
    ```
 
 4. **Run Database Migrations**:
@@ -158,7 +166,14 @@ RFP Response Assistant/
 - `GET /api/v1/rfps` - List RFPs with pagination.
 - `POST /api/v1/rfps` - Create new proposal.
 - `POST /api/v1/rfps/{rfp_id}/ingest` - Ingest questions from PDF/DOCX/XLSX.
-- `POST /api/v1/questions/{id}/generate-draft` - Gemini AI RAG response generation.
+- `POST /api/v1/questions/{id}/generate-draft` - ChromaDB + Gemini 2.5 Flash grounded RAG generation (persists citations & quality metrics).
+- `GET /api/v1/questions/{id}/evidence` - Retrieved ChromaDB chunks, citations, and evidence status.
+- `POST /api/v1/documents/upload` - Upload, chunk, embed (`all-MiniLM-L6-v2`), and index PDF/DOCX/XLSX/TXT into MySQL & ChromaDB (with SHA-256 duplicate prevention).
+- `POST /api/v1/documents/search` / `GET /api/v1/documents/search` - Semantic vector search with metadata filters (`tenant_id`, `rfp_id`, `document_id`, `department`, `top_k`).
+- `POST /api/v1/documents/{id}/reindex` - Re-index document chunks in MySQL and ChromaDB.
+- `DELETE /api/v1/documents/{id}` - Delete document from MySQL and ChromaDB.
+- `POST /api/v1/documents/sync` - Synchronize MySQL and ChromaDB collections.
+- `GET /api/v1/documents/rag-status` - Inspect ChromaDB collection counts, embedding model, and MySQL sync state.
 - `PUT /api/v1/responses/{id}` - Update response text & create immutable audit version.
 - `PATCH /api/v1/responses/{id}/status` - Advance approval workflow (`Draft` → `In Review` → `Approved` → `Rejected`).
 - `POST /api/v1/responses/{id}/promote` - Promote approved response to Response Library.

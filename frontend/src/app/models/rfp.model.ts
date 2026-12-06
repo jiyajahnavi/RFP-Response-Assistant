@@ -4,6 +4,7 @@ export interface RFP {
   CustomerName: string;
   Description?: string;
   DueDate?: string;
+  EstimatedValue?: number | null;
   Status: string;
   CreatedBy?: number;
   CreatedDate: string;
@@ -43,6 +44,7 @@ export interface RFPQuestion {
   assigned_user?: ApplicationUser;
   CreatedDate: string;
   response?: RFPResponse;
+  responses?: RFPResponse[];
 }
 
 export interface EvidenceSourceItem {
@@ -50,17 +52,23 @@ export interface EvidenceSourceItem {
   document_id?: number;
   document_name: string;
   page: number;
+  chunk_index?: number;
   section: string;
+  tenant_id?: string;
+  rfp_id?: number;
   excerpt: string;
+  content?: string;
   confidence_score: number;
 }
 
 export interface EvidenceAnalysisResponse {
-  question_id: number;
-  rfp_id: number;
+  question_id?: number;
+  rfp_id?: number;
   evidence_status: 'Fully Supported' | 'Partially Supported' | 'Unsupported' | 'Requires Human Review' | string;
+  insufficient_evidence?: boolean;
   confidence_score: number;
   sources: EvidenceSourceItem[];
+  retrieved_chunks?: EvidenceSourceItem[];
   why_this_answer: string;
   unsupported_claims: string[];
   missing_information: string[];
@@ -136,7 +144,9 @@ export interface AIGenerateResponse {
   draft_text: string;
   confidence_score: number;
   evidence_status?: string;
+  insufficient_evidence?: boolean;
   sources?: EvidenceSourceItem[];
+  retrieved_chunks?: EvidenceSourceItem[];
   why_this_answer?: string;
   unsupported_claims?: string[];
   missing_information?: string[];
@@ -213,13 +223,56 @@ export interface RiskRadarOverview {
 export interface DocumentKnowledgeItem {
   DocumentId: number;
   RfpId?: number;
+  TenantId?: string;
   FileName: string;
   FileType: string;
   Department?: string;
   Status: 'Uploaded' | 'Processing' | 'Indexed' | 'Failed' | string;
-  ChunkCount: number;
+  TotalChunks: number;
+  ChunkCount?: number;
+  FileSizeBytes?: number;
+  ContentHash?: string;
+  ChromaCollection?: string;
   UploadedDate: string;
+  LastIndexedDate?: string;
   ExpirationDate?: string;
+  ExpiresDate?: string;
+}
+
+export interface DocumentSearchResponse {
+  query: string;
+  top_k: number;
+  total_results: number;
+  results: EvidenceSourceItem[];
+}
+
+export interface DocumentSyncResponse {
+  documents_synced: number;
+  chunks_upserted: number;
+  orphans_removed: number;
+  library_entries_synced: number;
+  total_document_chunks: number;
+  total_library_entries: number;
+}
+
+export interface RagStatusResponse {
+  persist_directory: string;
+  embedding_model: string;
+  embedding_provider: string;
+  documents_collection: string;
+  document_chunks_count: number;
+  library_collection: string;
+  library_entries_count: number;
+  mysql_indexed_documents: number;
+  mysql_total_chunks: number;
+  in_sync: boolean;
+}
+
+export interface DocumentDeleteResponse {
+  document_id: number;
+  filename: string;
+  chroma_chunks_deleted: number;
+  status: string;
 }
 
 export interface CopilotChatResponse {
@@ -243,8 +296,14 @@ export interface WorkflowRunStatus {
 export interface AuditLogItem {
   LogId: number;
   RfpId?: number;
+  rfp_id?: number;
+  rfp_title?: string;
+  summary?: string;
   UserId?: number;
+  user_display_name?: string;
   Action: string;
+  Resource?: string;
+  ResourceId?: string;
   EntityType?: string;
   EntityId?: number;
   Details?: Record<string, any>;

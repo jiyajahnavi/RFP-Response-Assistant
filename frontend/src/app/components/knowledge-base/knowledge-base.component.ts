@@ -2,7 +2,12 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
-import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.model';
+import {
+  ResponseLibraryItem,
+  DocumentKnowledgeItem,
+  EvidenceSourceItem,
+  RagStatusResponse,
+} from '../../models/rfp.model';
 
 @Component({
   selector: 'app-knowledge-base',
@@ -20,6 +25,9 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
           </p>
         </div>
         <div class="header-actions">
+          <button class="btn-enterprise btn-enterprise-secondary" (click)="syncVectors()" [disabled]="isSyncing">
+            {{ isSyncing ? 'Syncing...' : 'Sync ChromaDB' }}
+          </button>
           <button class="btn-enterprise btn-enterprise-secondary" (click)="fileInput.click()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -28,7 +36,7 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
             </svg>
             Upload Source Doc
           </button>
-          <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" accept=".pdf,.docx,.xlsx" />
+          <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" accept=".pdf,.docx,.xlsx,.txt" />
           
           <button class="btn-enterprise btn-enterprise-primary" (click)="openAddEntryModal = true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -40,27 +48,33 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
         </div>
       </div>
 
+      <!-- Status Feedback Banner -->
+      <div class="status-banner" *ngIf="statusMessage" [class.status-error]="statusIsError">
+        <span>{{ statusMessage }}</span>
+        <button class="banner-close" (click)="statusMessage = ''">×</button>
+      </div>
+
       <!-- Knowledge Base Health Metrics Grid -->
       <div class="kb-health-grid">
         <div class="health-card">
           <span class="h-title">Total Indexed Documents</span>
-          <span class="h-num color-blue">{{ documents.length + 18 }}</span>
-          <span class="h-sub">Vector embeddings live</span>
+          <span class="h-num color-blue">{{ documents.length }}</span>
+          <span class="h-sub">{{ ragStatus?.mysql_total_chunks || 0 }} MySQL chunks</span>
+        </div>
+        <div class="health-card">
+          <span class="h-title">ChromaDB Vector Chunks</span>
+          <span class="h-num color-green">{{ ragStatus?.document_chunks_count ?? 0 }}</span>
+          <span class="h-sub">Model: {{ ragStatus?.embedding_model || 'all-MiniLM-L6-v2' }}</span>
         </div>
         <div class="health-card">
           <span class="h-title">Indexed Q&A Pairs</span>
-          <span class="h-num color-green">{{ libraryItems.length }}</span>
-          <span class="h-sub">Gold-standard responses</span>
+          <span class="h-num color-amber">{{ libraryItems.length }}</span>
+          <span class="h-sub">{{ ragStatus?.library_entries_count ?? libraryItems.length }} in ChromaDB</span>
         </div>
         <div class="health-card">
-          <span class="h-title">Expiring Soon (30d)</span>
-          <span class="h-num color-amber">2 Certs</span>
-          <span class="h-sub">ISO & SOC2 renewals due</span>
-        </div>
-        <div class="health-card">
-          <span class="h-title">Semantic RAG Health</span>
-          <span class="h-num color-emerald">99.2%</span>
-          <span class="h-sub">Zero ungrounded hallucinations</span>
+          <span class="h-title">MySQL ↔ Chroma Sync</span>
+          <span class="h-num color-emerald">{{ ragStatus?.in_sync === false ? 'Out of Sync' : 'Synchronized' }}</span>
+          <span class="h-sub">Persistent local vector store</span>
         </div>
       </div>
 
@@ -81,7 +95,30 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()" placeholder="Semantic search knowledge base (e.g. disaster recovery, SOC2, MFA)..." />
+          <input
+            type="text"
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="activeTab === 'docs' ? searchChromaChunks() : onSearch()"
+            (input)="activeTab === 'qa' ? onSearch() : null"
+            [placeholder]="activeTab === 'docs' ? 'Semantic search ChromaDB chunks (press Enter)...' : 'Semantic search knowledge base (e.g. disaster recovery, SOC2, MFA)...'"
+          />
+        </div>
+
+        <div class="doc-search-controls" *ngIf="activeTab === 'docs'">
+          <label class="topk-label">
+            Top-K:
+            <select [(ngModel)]="docSearchTopK" class="topk-select">
+              <option [ngValue]="3">3</option>
+              <option [ngValue]="5">5</option>
+              <option [ngValue]="10">10</option>
+            </select>
+          </label>
+          <button class="btn-enterprise btn-enterprise-primary" (click)="searchChromaChunks()" [disabled]="isSearchingChunks || !searchQuery.trim()">
+            {{ isSearchingChunks ? 'Searching...' : 'Search Chunks' }}
+          </button>
+          <button class="btn-enterprise btn-enterprise-secondary" *ngIf="docSearchResults.length > 0" (click)="docSearchResults = []">
+            Clear
+          </button>
         </div>
 
         <div class="categories-bar" *ngIf="activeTab === 'qa'">
@@ -110,37 +147,71 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
         </div>
       </div>
 
-      <!-- Tab 2: Indexed Source Documents Table -->
-      <div class="docs-panel" *ngIf="activeTab === 'docs'">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th>File Name</th>
-              <th>Department / Category</th>
-              <th>Chunks Indexed</th>
-              <th>File Type</th>
-              <th>Status</th>
-              <th>Upload Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let doc of documents">
-              <td>
-                <div class="doc-name-cell">
-                  <span class="doc-badge">{{ doc.FileType.toUpperCase() }}</span>
-                  <strong>{{ doc.FileName }}</strong>
-                </div>
-              </td>
-              <td>{{ doc.Department || 'Engineering & Security' }}</td>
-              <td><strong>{{ doc.ChunkCount || 24 }}</strong> vector chunks</td>
-              <td>{{ doc.FileType }}</td>
-              <td>
-                <span class="doc-status-indexed">● Indexed & Searchable</span>
-              </td>
-              <td>{{ doc.UploadedDate | date:'mediumDate' }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Tab 2: Indexed Source Documents Table & Chroma Search Results -->
+      <div *ngIf="activeTab === 'docs'">
+        <div class="chunk-results-panel" *ngIf="docSearchResults.length > 0">
+          <div class="chunk-results-header">
+            <h3>ChromaDB Semantic Chunk Matches ({{ docSearchResults.length }})</h3>
+          </div>
+          <div class="chunk-results-grid">
+            <div class="chunk-card" *ngFor="let chunk of docSearchResults">
+              <div class="chunk-card-top">
+                <strong>{{ chunk.document_name }}</strong>
+                <span class="chunk-score">{{ (chunk.confidence_score * 100) | number:'1.0-0' }}% match</span>
+              </div>
+              <div class="chunk-meta">
+                Page {{ chunk.page }} • Chunk #{{ chunk.chunk_index ?? 1 }} • {{ chunk.section }} • Tenant: {{ chunk.tenant_id || 'default' }}
+              </div>
+              <p class="chunk-excerpt">{{ chunk.content || chunk.excerpt }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="docs-panel">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Department</th>
+                <th>Tenant</th>
+                <th>Chunks Indexed</th>
+                <th>Status</th>
+                <th>Upload Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let doc of documents">
+                <td>
+                  <div class="doc-name-cell">
+                    <span class="doc-badge">{{ doc.FileType.toUpperCase() }}</span>
+                    <strong>{{ doc.FileName }}</strong>
+                  </div>
+                </td>
+                <td>{{ doc.Department || 'Engineering & Security' }}</td>
+                <td>{{ doc.TenantId || 'default' }}</td>
+                <td><strong>{{ doc.TotalChunks }}</strong> vector chunks</td>
+                <td>
+                  <span class="doc-status-indexed" [class.doc-status-failed]="doc.Status === 'Failed'">
+                    ● {{ doc.Status }}
+                  </span>
+                </td>
+                <td>{{ doc.UploadedDate | date:'mediumDate' }}</td>
+                <td>
+                  <div class="doc-actions-cell">
+                    <button class="btn-doc-action" (click)="reindexDoc(doc)" title="Re-index in ChromaDB">Re-index</button>
+                    <button class="btn-doc-action btn-doc-delete" (click)="deleteDoc(doc)" title="Delete from MySQL & ChromaDB">Delete</button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="documents.length === 0">
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">
+                  No documents indexed yet. Upload a PDF, DOCX, XLSX, or TXT file to index into ChromaDB.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Add Q&A Modal -->
@@ -563,6 +634,130 @@ import { ResponseLibraryItem, DocumentKnowledgeItem } from '../../models/rfp.mod
       border: 1px solid #cbd5e1;
       color: #334155;
     }
+
+    .status-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 0.825rem;
+      font-weight: 600;
+    }
+
+    .status-banner.status-error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .banner-close {
+      background: transparent;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    .doc-search-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topk-label {
+      font-size: 0.775rem;
+      font-weight: 600;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .topk-select {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #ffffff;
+    }
+
+    .chunk-results-panel {
+      margin-bottom: 18px;
+    }
+
+    .chunk-results-header h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+    }
+
+    .chunk-results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+
+    .chunk-card {
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .chunk-card-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.825rem;
+      margin-bottom: 4px;
+    }
+
+    .chunk-score {
+      color: #059669;
+      font-weight: 700;
+    }
+
+    .chunk-meta {
+      font-size: 0.725rem;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .chunk-excerpt {
+      margin: 0;
+      font-size: 0.785rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .doc-status-failed {
+      color: #dc2626;
+    }
+
+    .doc-actions-cell {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-doc-action {
+      padding: 4px 10px;
+      font-size: 0.725rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .btn-doc-delete {
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
   `],
 })
 export class KnowledgeBaseComponent implements OnInit {
@@ -571,6 +766,13 @@ export class KnowledgeBaseComponent implements OnInit {
   activeTab: 'qa' | 'docs' = 'qa';
   libraryItems: ResponseLibraryItem[] = [];
   documents: DocumentKnowledgeItem[] = [];
+  ragStatus: RagStatusResponse | null = null;
+  docSearchResults: EvidenceSourceItem[] = [];
+  docSearchTopK = 5;
+  isSearchingChunks = false;
+  isSyncing = false;
+  statusMessage = '';
+  statusIsError = false;
 
   searchQuery = '';
   selectedCategory = 'ALL';
@@ -599,6 +801,81 @@ export class KnowledgeBaseComponent implements OnInit {
       },
       error: () => {
         this.documents = [];
+      },
+    });
+
+    this.api.getRagStatus().subscribe({
+      next: (status) => {
+        this.ragStatus = status;
+      },
+      error: () => {
+        this.ragStatus = null;
+      },
+    });
+  }
+
+  searchChromaChunks() {
+    if (!this.searchQuery.trim()) return;
+    this.isSearchingChunks = true;
+    this.api.searchKnowledgeDocuments({
+      query: this.searchQuery.trim(),
+      top_k: this.docSearchTopK,
+    }).subscribe({
+      next: (res) => {
+        this.docSearchResults = res.results || [];
+        this.isSearchingChunks = false;
+      },
+      error: () => {
+        this.isSearchingChunks = false;
+      },
+    });
+  }
+
+  syncVectors() {
+    this.isSyncing = true;
+    this.api.syncVectorStore().subscribe({
+      next: (res) => {
+        this.isSyncing = false;
+        this.statusIsError = false;
+        this.statusMessage = `Synced MySQL & ChromaDB (${res.documents_synced} docs updated, ${res.orphans_removed} orphans removed, ${res.total_document_chunks} chunks live).`;
+        this.loadData();
+      },
+      error: () => {
+        this.isSyncing = false;
+        this.statusIsError = true;
+        this.statusMessage = 'Failed to synchronize MySQL and ChromaDB.';
+      },
+    });
+  }
+
+  reindexDoc(doc: DocumentKnowledgeItem) {
+    this.api.reindexKnowledgeDocument(doc.DocumentId).subscribe({
+      next: (updated) => {
+        const idx = this.documents.findIndex((d) => d.DocumentId === doc.DocumentId);
+        if (idx !== -1) this.documents[idx] = updated;
+        this.statusIsError = false;
+        this.statusMessage = `Re-indexed '${updated.FileName}' (${updated.TotalChunks} chunks in ChromaDB).`;
+        this.loadData();
+      },
+      error: (err) => {
+        this.statusIsError = true;
+        this.statusMessage = err?.error?.message || `Failed to re-index '${doc.FileName}'.`;
+      },
+    });
+  }
+
+  deleteDoc(doc: DocumentKnowledgeItem) {
+    if (!confirm(`Delete '${doc.FileName}' from MySQL and ChromaDB?`)) return;
+    this.api.deleteKnowledgeDocument(doc.DocumentId).subscribe({
+      next: () => {
+        this.documents = this.documents.filter((d) => d.DocumentId !== doc.DocumentId);
+        this.statusIsError = false;
+        this.statusMessage = `Deleted '${doc.FileName}' from MySQL and ChromaDB.`;
+        this.loadData();
+      },
+      error: () => {
+        this.statusIsError = true;
+        this.statusMessage = `Failed to delete '${doc.FileName}'.`;
       },
     });
   }
@@ -669,8 +946,29 @@ export class KnowledgeBaseComponent implements OnInit {
       this.api.uploadKnowledgeDocument(file).subscribe({
         next: (doc) => {
           this.documents.unshift(doc);
+          this.activeTab = 'docs';
+          this.statusIsError = false;
+          this.statusMessage = `Indexed '${doc.FileName}' (${doc.TotalChunks} chunks) into ChromaDB.`;
+          this.loadData();
+        },
+        error: (err) => {
+          if (err?.status === 409) {
+            if (confirm(`${err?.error?.message || 'Duplicate document detected.'}\n\nReplace and re-index it in ChromaDB?`)) {
+              this.api.uploadKnowledgeDocument(file, undefined, undefined, undefined, true).subscribe({
+                next: (reindexed) => {
+                  this.statusIsError = false;
+                  this.statusMessage = `Re-indexed '${reindexed.FileName}' (${reindexed.TotalChunks} chunks).`;
+                  this.loadData();
+                },
+              });
+            }
+          } else {
+            this.statusIsError = true;
+            this.statusMessage = err?.error?.message || 'Document upload and indexing failed.';
+          }
         },
       });
+      event.target.value = '';
     }
   }
 }

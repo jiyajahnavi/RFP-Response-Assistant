@@ -128,7 +128,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
                 </td>
                 <td><span class="type-badge">{{ doc.FileType }}</span></td>
                 <td>{{ doc.Department || 'Enterprise Core' }}</td>
-                <td>{{ doc.ChunkCount }} chunks</td>
+                <td>{{ doc.TotalChunks }} chunks</td>
                 <td><span class="badge-status badge-approved">{{ doc.Status }}</span></td>
                 <td>{{ doc.UploadedDate | date:'mediumDate' }}</td>
               </tr>

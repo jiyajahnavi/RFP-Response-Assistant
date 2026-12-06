@@ -14,7 +14,11 @@ import {
   AnswerQualityAudit,
   ComplianceAssessment,
   RiskRadarOverview,
-  DocumentKnowledgeItem,
+    DocumentKnowledgeItem,
+  DocumentSearchResponse,
+  DocumentSyncResponse,
+  RagStatusResponse,
+  DocumentDeleteResponse,
   CopilotChatResponse,
   WorkflowRunStatus,
   AuditLogItem,
@@ -81,10 +85,18 @@ export class ApiService {
   }
 
   // --- AI Drafting ---
-  generateAIDraft(questionId: number, contextNotes?: string): Observable<AIGenerateResponse> {
+  generateAIDraft(
+    questionId: number,
+    contextNotes?: string,
+    topK?: number,
+    tenantId?: string
+  ): Observable<AIGenerateResponse> {
+    const payload: Record<string, any> = { ContextNotes: contextNotes || '' };
+    if (topK) payload['TopK'] = topK;
+    if (tenantId) payload['TenantId'] = tenantId;
     return this.http.post<AIGenerateResponse>(
       `${this.baseUrl}/questions/${questionId}/generate-draft`,
-      { ContextNotes: contextNotes || '' }
+      payload
     );
   }
 
@@ -177,8 +189,12 @@ export class ApiService {
   // 2.0 ENTERPRISE INTELLIGENCE ENDPOINTS
   // =========================================================================
 
-  getEvidenceAnalysis(questionId: number): Observable<EvidenceAnalysisResponse> {
-    return this.http.get<EvidenceAnalysisResponse>(`${this.baseUrl}/questions/${questionId}/evidence`);
+  getEvidenceAnalysis(questionId: number, topK?: number, tenantId?: string): Observable<EvidenceAnalysisResponse> {
+    const params: string[] = [];
+    if (topK) params.push(`top_k=${topK}`);
+    if (tenantId) params.push(`tenant_id=${encodeURIComponent(tenantId)}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<EvidenceAnalysisResponse>(`${this.baseUrl}/questions/${questionId}/evidence${qs}`);
   }
 
   auditAnswerQuality(responseId: number): Observable<AnswerQualityAudit> {
@@ -197,23 +213,86 @@ export class ApiService {
     return this.http.get<RiskRadarOverview>(`${this.baseUrl}/rfps/${rfpId}/risk-radar`);
   }
 
-  getKnowledgeDocuments(rfpId?: number): Observable<DocumentKnowledgeItem[]> {
-    const url = rfpId ? `${this.baseUrl}/documents?rfp_id=${rfpId}` : `${this.baseUrl}/documents`;
-    return this.http.get<DocumentKnowledgeItem[]>(url);
+  getKnowledgeDocuments(rfpId?: number, tenantId?: string): Observable<DocumentKnowledgeItem[]> {
+    const params: string[] = [];
+    if (rfpId) params.push(`rfp_id=${rfpId}`);
+    if (tenantId) params.push(`tenant_id=${encodeURIComponent(tenantId)}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<DocumentKnowledgeItem[]>(`${this.baseUrl}/documents${qs}`);
   }
 
-  uploadKnowledgeDocument(file: File, rfpId?: number, department?: string): Observable<DocumentKnowledgeItem> {
+  uploadKnowledgeDocument(
+    file: File,
+    rfpId?: number,
+    department?: string,
+    tenantId?: string,
+    replaceIfExists = false
+  ): Observable<DocumentKnowledgeItem> {
     const formData = new FormData();
     formData.append('file', file);
     if (rfpId) formData.append('rfp_id', rfpId.toString());
     if (department) formData.append('department', department);
+    if (tenantId) formData.append('tenant_id', tenantId);
+    if (replaceIfExists) formData.append('replace_if_exists', 'true');
     return this.http.post<DocumentKnowledgeItem>(`${this.baseUrl}/documents/upload`, formData);
+  }
+
+  deleteKnowledgeDocument(documentId: number, tenantId?: string): Observable<DocumentDeleteResponse> {
+    const qs = tenantId ? `?tenant_id=${encodeURIComponent(tenantId)}` : '';
+    return this.http.delete<DocumentDeleteResponse>(`${this.baseUrl}/documents/${documentId}${qs}`);
+  }
+
+  reindexKnowledgeDocument(documentId: number, file?: File): Observable<DocumentKnowledgeItem> {
+    const formData = new FormData();
+    if (file) {
+      formData.append('file', file);
+    }
+    return this.http.post<DocumentKnowledgeItem>(`${this.baseUrl}/documents/${documentId}/reindex`, formData);
+  }
+
+  searchKnowledgeDocuments(params: {
+    query: string;
+    top_k?: number;
+    tenant_id?: string;
+    rfp_id?: number;
+    document_id?: number;
+    department?: string;
+    include_global?: boolean;
+  }): Observable<DocumentSearchResponse> {
+    return this.http.post<DocumentSearchResponse>(`${this.baseUrl}/documents/search`, params);
+  }
+
+  syncVectorStore(tenantId?: string, rfpId?: number): Observable<DocumentSyncResponse> {
+    const params: string[] = [];
+    if (tenantId) params.push(`tenant_id=${encodeURIComponent(tenantId)}`);
+    if (rfpId) params.push(`rfp_id=${rfpId}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return this.http.post<DocumentSyncResponse>(`${this.baseUrl}/documents/sync${qs}`, {});
+  }
+
+  getRagStatus(): Observable<RagStatusResponse> {
+    return this.http.get<RagStatusResponse>(`${this.baseUrl}/documents/rag-status`);
+  }
+
+  getDocumentFileUrl(documentId: number, inline = true): string {
+    return `${this.baseUrl}/documents/${documentId}/file?inline=${inline}`;
+  }
+
+  getDocumentPreview(documentId: number): Observable<{
+    document_id: number;
+    filename: string;
+    file_type: string;
+    file_size_bytes: number;
+    uploaded_date: string;
+    blocks: Array<{ page: number; heading: string; text: string }>;
+  }> {
+    return this.http.get<any>(`${this.baseUrl}/documents/${documentId}/preview`);
   }
 
   chatCopilot(rfpId: number, message: string, history: Array<{ role: string; content: string }> = []): Observable<CopilotChatResponse> {
     return this.http.post<CopilotChatResponse>(`${this.baseUrl}/rfps/${rfpId}/copilot`, {
       message,
-      history,
+      conversation_history: history,
     });
   }
 
