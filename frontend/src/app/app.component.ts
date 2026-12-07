@@ -243,11 +243,7 @@ import { NotificationItem } from './models/rfp.model';
           <!-- Header Right Utilities -->
           <div class="header-actions">
             <!-- AI Engine Status Pill (Black & White) -->
-            <div class="ai-status-badge" [class.ai-online]="backendOnline">
-              <span class="status-indicator-dot"></span>
-              <span class="ai-label">Gemini AI</span>
-              <span class="ai-sublabel">RAG Engine Active</span>
-            </div>
+            
 
             <!-- Notifications Bell -->
             <div class="notifications-wrapper">

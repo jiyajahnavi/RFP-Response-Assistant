@@ -54,10 +54,10 @@ declare const google: any;
 
         <!-- Feedback Alert -->
         <div class="alert-box error-alert" *ngIf="errorMessage">
-          <span>⚠️ {{ errorMessage }}</span>
+          <span>{{ errorMessage }}</span>
         </div>
         <div class="alert-box success-alert" *ngIf="successMessage">
-          <span>✓ {{ successMessage }}</span>
+          <span>{{ successMessage }}</span>
         </div>
 
         <!-- Form (Login & Signup Shared) -->
@@ -154,9 +154,32 @@ declare const google: any;
           <span class="divider-line"></span>
         </div>
 
-        <!-- Official Google OAuth Button Container (GSI) -->
+        <!-- Official Google OAuth Button Container (GSI + Redirect Fallback) -->
         <div class="google-gsi-wrapper">
-          <div id="google-signin-btn-target"></div>
+          <div id="google-signin-btn-target" [class.gsi-hidden]="!gsiRendered"></div>
+
+          <button
+            type="button"
+            class="btn-google-oauth"
+            [class.btn-google-secondary]="gsiRendered"
+            (click)="continueWithGoogleOAuth()"
+            [disabled]="loading"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+            </svg>
+            <span>{{ gsiRendered ? 'Continue with Google (Browser Redirect)' : 'Continue with Google' }}</span>
+          </button>
+        </div>
+
+        <div class="role-hint-card">
+          <span class="hint-bullet"></span>
+          <span class="hint-text">
+            Use <b>Google OAuth</b> or corporate email credentials to access RFP workspaces and ChromaDB knowledge bases.
+          </span>
         </div>
       </div>
 
@@ -171,6 +194,10 @@ declare const google: any;
           <p class="brand-subtitle">
             Authenticated via Google. Complete your company profile to initialize your proposal workspace.
           </p>
+        </div>
+
+        <div class="alert-box error-alert" *ngIf="errorMessage">
+          <span>{{ errorMessage }}</span>
         </div>
 
         <form (ngSubmit)="submitOnboardingProfile()" class="auth-form">
@@ -219,56 +246,57 @@ declare const google: any;
   styles: [`
     .auth-viewport {
       min-height: 100vh;
-      width: 100vw;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
-      overflow: hidden;
-      background: #050505;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: linear-gradient(145deg, #0d1527 0%, #16223d 55%, #0f172a 100%);
       padding: 24px;
+      box-sizing: border-box;
     }
 
-    /* Ambient Animated Orbs in Monochrome */
     .ambient-glow {
       position: absolute;
       border-radius: 50%;
-      filter: blur(120px);
+      filter: blur(110px);
       pointer-events: none;
-      opacity: 0.18;
+      opacity: 0.25;
       animation: floatOrb 18s ease-in-out infinite alternate;
     }
 
     .orb-1 {
-      width: 450px;
-      height: 450px;
-      background: #ffffff;
-      top: -100px;
-      left: 10%;
+      width: 440px;
+      height: 440px;
+      background: #2563eb;
+      top: -120px;
+      left: 8%;
     }
 
     .orb-2 {
-      width: 500px;
-      height: 500px;
-      background: #737373;
-      bottom: -150px;
-      right: 15%;
+      width: 460px;
+      height: 460px;
+      background: #4f46e5;
+      bottom: -140px;
+      right: 12%;
       animation-duration: 24s;
     }
 
     .orb-3 {
-      width: 300px;
-      height: 300px;
-      background: #d4d4d4;
-      top: 50%;
-      left: 60%;
+      width: 280px;
+      height: 280px;
+      background: #0ea5e9;
+      top: 48%;
+      left: 58%;
       animation-duration: 16s;
     }
 
     @keyframes floatOrb {
       0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(40px, -30px) scale(1.1); }
-      100% { transform: translate(-30px, 40px) scale(0.95); }
+      50% { transform: translate(35px, -25px) scale(1.08); }
+      100% { transform: translate(-25px, 35px) scale(0.95); }
     }
 
     /* Auth Card */
@@ -277,12 +305,12 @@ declare const google: any;
       z-index: 10;
       width: 460px;
       max-width: 100%;
-      padding: 36px;
-      border-radius: var(--radius-xl);
-      background: rgba(14, 14, 14, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px 0 rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(28px);
+      padding: 34px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      box-sizing: border-box;
     }
 
     .onboarding-card {
@@ -294,14 +322,14 @@ declare const google: any;
     }
 
     @keyframes scaleIn {
-      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     /* Brand Header */
     .auth-brand {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .brand-badge-large {
@@ -311,13 +339,13 @@ declare const google: any;
       justify-content: center;
       width: 48px;
       height: 48px;
-      border-radius: var(--radius-md);
-      background: #ffffff;
-      color: #000000;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
       font-weight: 900;
       font-size: 1.15rem;
       margin-bottom: 12px;
-      box-shadow: 0 4px 20px rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
     }
 
     .brand-monochrome-pulse {
@@ -327,52 +355,52 @@ declare const google: any;
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 0 10px #ffffff;
+      background: #10b981;
+      border: 2px solid #ffffff;
       animation: pulseDot 2s infinite ease-in-out;
     }
 
     @keyframes pulseDot {
       0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.4); opacity: 0.6; }
+      50% { transform: scale(1.25); opacity: 0.75; }
     }
 
     .brand-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #0f172a;
       margin: 0;
     }
 
     .brand-subtitle {
-      font-size: 0.775rem;
-      color: var(--text-dim);
-      margin-top: 4px;
-      line-height: 1.4;
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 5px;
+      line-height: 1.45;
     }
 
     /* Mode Switcher Pill Slider */
     .mode-switcher {
       position: relative;
       display: flex;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: var(--radius-full);
-      padding: 3px;
-      margin-bottom: 22px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 4px;
+      margin-bottom: 20px;
     }
 
     .pill-slider {
       position: absolute;
-      top: 3px;
-      bottom: 3px;
-      left: 3px;
-      width: calc(50% - 3px);
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
       background: #ffffff;
-      border-radius: var(--radius-full);
+      border-radius: 9999px;
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
     }
 
     .pill-slider.slide-right {
@@ -386,37 +414,39 @@ declare const google: any;
       padding: 7px 0;
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.825rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: color var(--transition-fast);
+      transition: color 0.15s ease;
       text-align: center;
     }
 
     .switch-btn.active-btn {
-      color: #000000;
+      color: #0f172a;
     }
 
     /* Feedback Alerts */
     .alert-box {
       padding: 10px 14px;
-      border-radius: var(--radius-md);
-      font-size: 0.775rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
       margin-bottom: 16px;
+      line-height: 1.4;
       animation: fadeIn 0.2s ease forwards;
     }
 
     .error-alert {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #ffffff;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
     }
 
     .success-alert {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      color: #ffffff;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #047857;
     }
 
     /* Form */
@@ -446,9 +476,9 @@ declare const google: any;
     }
 
     .form-label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #334155;
     }
 
     .label-row {
@@ -458,8 +488,9 @@ declare const google: any;
     }
 
     .forgot-txt {
-      font-size: 0.675rem;
-      color: var(--text-dim);
+      font-size: 0.7rem;
+      color: #64748b;
+      font-weight: 600;
     }
 
     .input-icon-wrapper {
@@ -471,13 +502,19 @@ declare const google: any;
     .input-icon {
       position: absolute;
       left: 12px;
-      color: var(--text-dim);
+      color: #64748b;
       pointer-events: none;
     }
 
     .auth-input {
+      width: 100%;
+      box-sizing: border-box;
       padding: 10px 14px;
       font-size: 0.85rem;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
     }
 
     .auth-input.with-icon {
@@ -492,7 +529,7 @@ declare const google: any;
       width: 100%;
       padding: 11px;
       font-size: 0.875rem;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     /* Divider */
@@ -500,20 +537,20 @@ declare const google: any;
       display: flex;
       align-items: center;
       gap: 12px;
-      margin: 18px 0 12px;
+      margin: 18px 0 14px;
     }
 
     .divider-line {
       flex: 1;
       height: 1px;
-      background: rgba(255, 255, 255, 0.1);
+      background: #e2e8f0;
     }
 
     .divider-text {
-      font-size: 0.65rem;
-      font-weight: 700;
+      font-size: 0.68rem;
+      font-weight: 800;
       letter-spacing: 0.08em;
-      color: var(--text-dim);
+      color: #64748b;
     }
 
     /* Google Button Wrapper */
@@ -521,7 +558,7 @@ declare const google: any;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      align-items: center;
+      align-items: stretch;
       width: 100%;
     }
 
@@ -529,15 +566,56 @@ declare const google: any;
       display: flex;
       justify-content: center;
       width: 100%;
+      min-height: 40px;
+    }
+
+    #google-signin-btn-target.gsi-hidden {
+      display: none;
+    }
+
+    .btn-google-oauth {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .btn-google-oauth:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-google-oauth.btn-google-secondary {
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.78rem;
+      padding: 8px 14px;
+    }
+
+    .btn-google-oauth:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     /* Hint card */
     .role-hint-card {
-      margin-top: 20px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 18px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       display: flex;
       align-items: flex-start;
       gap: 8px;
@@ -547,19 +625,19 @@ declare const google: any;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #ffffff;
+      background: #2563eb;
       margin-top: 6px;
       flex-shrink: 0;
     }
 
     .hint-text {
-      font-size: 0.725rem;
-      color: var(--text-dim);
-      line-height: 1.4;
+      font-size: 0.74rem;
+      color: #475569;
+      line-height: 1.45;
     }
 
     .hint-text b {
-      color: #ffffff;
+      color: #0f172a;
     }
   `],
 })
@@ -588,8 +666,12 @@ export class LoginComponent implements OnInit {
 
   // Google OAuth Client ID matching .env
   googleClientId = '887884663169-vfk8k9m0t2nkk12clcg5jcvrrj8jn1fq.apps.googleusercontent.com';
+  gsiRendered = false;
+  private gsiAttempts = 0;
 
   ngOnInit(): void {
+    this.handleOAuthCallbackHash();
+
     // Fetch dynamic backend configuration
     this.authService.getAuthConfig().subscribe({
       next: (cfg) => {
@@ -600,6 +682,72 @@ export class LoginComponent implements OnInit {
       },
       error: () => {
         this.initGoogleIdentityServices();
+      },
+    });
+  }
+
+  private handleOAuthCallbackHash(): void {
+    const hash = window.location.hash || '';
+    if (!hash || (!hash.includes('oauth_token=') && !hash.includes('oauth_error='))) {
+      return;
+    }
+
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    const oauthToken = params.get('oauth_token');
+    const oauthError = params.get('oauth_error');
+    const isNewUser = params.get('is_new_user') === 'true';
+
+    // Strip fragment from URL bar
+    window.history.replaceState(null, '', window.location.pathname);
+
+    if (oauthError) {
+      this.errorMessage = oauthError;
+      return;
+    }
+
+    if (oauthToken) {
+      this.loading = true;
+      this.authService.completeSessionFromToken(oauthToken).subscribe({
+        next: (user) => {
+          this.loading = false;
+          const needsOnboarding =
+            isNewUser ||
+            !user.company ||
+            user.company === 'Corporate Enterprise' ||
+            !user.role;
+          if (needsOnboarding) {
+            this.onboardingName = user.display_name || user.DisplayName || '';
+            this.onboardingRole = user.role || user.Role || 'Company Manager';
+            this.onboardingCompany =
+              user.company && user.company !== 'Corporate Enterprise' ? user.company : '';
+            this.showOnboardingModal = true;
+          } else {
+            this.router.navigate(['/']);
+          }
+        },
+        error: (err) => {
+          this.loading = false;
+          this.errorMessage = this.extractError(err, 'Failed to finalize Google OAuth session.');
+        },
+      });
+    }
+  }
+
+  continueWithGoogleOAuth(): void {
+    this.loading = true;
+    this.errorMessage = '';
+    this.authService.getGoogleAuthorizeUrl(window.location.origin).subscribe({
+      next: (res) => {
+        if (res?.authorization_url) {
+          window.location.href = res.authorization_url;
+        } else {
+          this.loading = false;
+          this.errorMessage = 'Google OAuth authorization URL is unavailable.';
+        }
+      },
+      error: (err) => {
+        this.loading = false;
+        this.errorMessage = this.extractError(err, 'Unable to start Google OAuth flow.');
       },
     });
   }
@@ -623,22 +771,37 @@ export class LoginComponent implements OnInit {
 
           const btnTarget = document.getElementById('google-signin-btn-target');
           if (btnTarget) {
+            btnTarget.innerHTML = '';
+            const width = Math.min(390, Math.max(260, btnTarget.parentElement?.clientWidth || 388));
             google.accounts.id.renderButton(btnTarget, {
-              theme: 'filled_black',
+              theme: 'outline',
               size: 'large',
               shape: 'pill',
-              width: 388,
+              width,
               text: 'continue_with',
             });
+            setTimeout(() => {
+              this.ngZone.run(() => {
+                this.gsiRendered = btnTarget.childElementCount > 0;
+              });
+            }, 250);
           }
         } catch (e) {
           console.warn('Google Identity initialize notice:', e);
         }
-      } else {
+      } else if (this.gsiAttempts < 15) {
+        this.gsiAttempts += 1;
         setTimeout(checkGsi, 300);
       }
     };
     checkGsi();
+  }
+
+  private extractError(err: any, fallback: string): string {
+    if (err?.status === 0) {
+      return 'Cannot reach the backend API on port 8000. Verify FastAPI and MySQL are running.';
+    }
+    return err?.error?.detail || err?.error?.message || fallback;
   }
 
   handleGoogleCredentialResponse(response: any): void {
@@ -707,7 +870,7 @@ export class LoginComponent implements OnInit {
         error: (err) => {
           this.ngZone.run(() => {
             this.loading = false;
-            this.errorMessage = err?.error?.detail || 'Google token authentication failed.';
+            this.errorMessage = this.extractError(err, 'Google token authentication failed.');
           });
         },
       });
@@ -736,7 +899,7 @@ export class LoginComponent implements OnInit {
         },
         error: (err) => {
           this.loading = false;
-          this.errorMessage = err?.error?.detail || 'Failed to update enterprise profile.';
+          this.errorMessage = this.extractError(err, 'Failed to update enterprise profile.');
         },
       });
   }
@@ -772,7 +935,7 @@ export class LoginComponent implements OnInit {
           },
           error: (err) => {
             this.loading = false;
-            this.errorMessage = err?.error?.detail || 'Registration failed. Please check details.';
+            this.errorMessage = this.extractError(err, 'Registration failed. Please check details.');
           },
         });
     } else {
@@ -785,7 +948,7 @@ export class LoginComponent implements OnInit {
           },
           error: (err) => {
             this.loading = false;
-            this.errorMessage = err?.error?.detail || 'Invalid email or password credentials.';
+            this.errorMessage = this.extractError(err, 'Invalid email or password credentials.');
           },
         });
     }

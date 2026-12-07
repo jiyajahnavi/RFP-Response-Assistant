@@ -1,13 +1,16 @@
 import logging
 from contextlib import asynccontextmanager
+from typing import Optional
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.core.database import engine
+from app.core.dependencies import AuthServiceDep
 from app.core.exceptions import AppException
 from app.api.v1.router import api_router
 
@@ -59,6 +62,18 @@ async def app_exception_handler(request: Request, exc: AppException):
     )
 
 
+@app.exception_handler(OperationalError)
+async def db_operational_exception_handler(request: Request, exc: OperationalError):
+    logger.error("Database connectivity error on %s %s: %s", request.method, request.url.path, str(exc))
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "message": "Database connection unavailable. Please ensure the MySQL server is running.",
+            "detail": "Database connection unavailable. Please ensure the MySQL server is running.",
+        },
+    )
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error("Unhandled server exception on %s %s: %s", request.method, request.url.path, str(exc), exc_info=True)
@@ -70,6 +85,18 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # Include API v1 endpoints
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+
+@app.get("/api/auth/google/callback", include_in_schema=False)
+def legacy_google_oauth_callback(
+    auth_service: AuthServiceDep,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+):
+    """Matches GOOGLE_REDIRECT_URI (http://localhost:8000/api/auth/google/callback)."""
+    redirect_url = auth_service.handle_google_callback(code=code, state=state, error=error)
+    return RedirectResponse(url=redirect_url)
 
 
 @app.get("/api/v1/docs", include_in_schema=False)

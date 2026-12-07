@@ -18,23 +18,30 @@ import {
       <!-- Header -->
       <div class="kb-header">
         <div>
-          <div class="header-pretitle">CENTRALIZED SOURCE OF TRUTH</div>
-          <h1 class="header-title">Enterprise Knowledge Base & RAG Index</h1>
+          <div class="header-pretitle">CENTRALIZED COMPANY KNOWLEDGE</div>
+          <h1 class="header-title">Company Knowledge Base &amp; RAG Index</h1>
           <p class="header-desc">
-            Single repository of certified company knowledge, security attestations, architecture blueprints, case studies, and previously won RFP responses powering automated Gemini RAG generation.
+            Store company data only — capabilities, security attestations, architecture blueprints, case studies, and previously won Q&amp;A responses powering Gemini RAG generation. Client RFP PDFs stay on their individual RFP projects.
           </p>
         </div>
         <div class="header-actions">
           <button class="btn-enterprise btn-enterprise-secondary" (click)="syncVectors()" [disabled]="isSyncing">
             {{ isSyncing ? 'Syncing...' : 'Sync ChromaDB' }}
           </button>
+          <select [(ngModel)]="selectedUploadDepartment" class="upload-dept-select" title="Company Knowledge Department">
+            <option value="Company Profile">Company Profile</option>
+            <option value="Corporate Engineering">Corporate Engineering</option>
+            <option value="Security & Compliance">Security &amp; Compliance</option>
+            <option value="Architecture & SRE">Architecture &amp; SRE</option>
+            <option value="Commercial & SLAs">Commercial &amp; SLAs</option>
+          </select>
           <button class="btn-enterprise btn-enterprise-secondary" (click)="fileInput.click()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="17 8 12 3 7 8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
-            Upload Source Doc
+            Upload Company Doc
           </button>
           <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" accept=".pdf,.docx,.xlsx,.txt" />
           
@@ -43,9 +50,13 @@ import {
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            Add Q&A Pair
+            Add Q&amp;A Pair
           </button>
         </div>
+      </div>
+
+      <div class="company-scope-note">
+        <strong>Company Data Only:</strong> Upload internal company profiles, policies, and capability documents here for RAG grounding. Incoming client RFP files are managed separately inside each RFP Workbench via <em>View RFP</em>.
       </div>
 
       <!-- Status Feedback Banner -->
@@ -206,7 +217,7 @@ import {
               </tr>
               <tr *ngIf="documents.length === 0">
                 <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">
-                  No documents indexed yet. Upload a PDF, DOCX, XLSX, or TXT file to index into ChromaDB.
+                  No company knowledge documents indexed yet. Upload internal company PDF, DOCX, XLSX, or TXT files to index into ChromaDB.
                 </td>
               </tr>
             </tbody>
@@ -287,7 +298,31 @@ import {
 
     .header-actions {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
+    }
+
+    .upload-dept-select {
+      height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .company-scope-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      margin-bottom: 18px;
     }
 
     /* Health */
@@ -776,6 +811,7 @@ export class KnowledgeBaseComponent implements OnInit {
 
   searchQuery = '';
   selectedCategory = 'ALL';
+  selectedUploadDepartment = 'Company Profile';
   openAddEntryModal = false;
 
   newEntry: Partial<ResponseLibraryItem> = {
@@ -943,18 +979,19 @@ export class KnowledgeBaseComponent implements OnInit {
   onFileSelected(event: any) {
     if (event.target.files && event.target.files.length > 0) {
       const file = event.target.files[0];
-      this.api.uploadKnowledgeDocument(file).subscribe({
+      const dept = this.selectedUploadDepartment || 'Company Profile';
+      this.api.uploadKnowledgeDocument(file, undefined, dept).subscribe({
         next: (doc) => {
           this.documents.unshift(doc);
           this.activeTab = 'docs';
           this.statusIsError = false;
-          this.statusMessage = `Indexed '${doc.FileName}' (${doc.TotalChunks} chunks) into ChromaDB.`;
+          this.statusMessage = `Indexed company document '${doc.FileName}' (${doc.TotalChunks} chunks) into ChromaDB.`;
           this.loadData();
         },
         error: (err) => {
           if (err?.status === 409) {
             if (confirm(`${err?.error?.message || 'Duplicate document detected.'}\n\nReplace and re-index it in ChromaDB?`)) {
-              this.api.uploadKnowledgeDocument(file, undefined, undefined, undefined, true).subscribe({
+              this.api.uploadKnowledgeDocument(file, undefined, dept, undefined, true).subscribe({
                 next: (reindexed) => {
                   this.statusIsError = false;
                   this.statusMessage = `Re-indexed '${reindexed.FileName}' (${reindexed.TotalChunks} chunks).`;

@@ -10,7 +10,9 @@ import { ApplicationUser, AuthResponse } from '../models/rfp.model';
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  private baseUrl = 'http://127.0.0.1:8000/api/v1/auth';
+  private apiHost =
+    typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'localhost' : '127.0.0.1';
+  private baseUrl = `http://${this.apiHost}:8000/api/v1/auth`;
 
   currentUser = signal<ApplicationUser | null>(this.getStoredUser());
   token = signal<string | null>(localStorage.getItem('apex_rfp_token'));
@@ -65,8 +67,24 @@ export class AuthService {
     );
   }
 
-  getAuthConfig(): Observable<{ google_client_id: string }> {
-    return this.http.get<{ google_client_id: string }>(`${this.baseUrl}/config`);
+  getAuthConfig(): Observable<{ google_client_id: string; google_oauth_enabled?: boolean }> {
+    return this.http.get<{ google_client_id: string; google_oauth_enabled?: boolean }>(`${this.baseUrl}/config`);
+  }
+
+  getGoogleAuthorizeUrl(origin: string): Observable<{ authorization_url: string }> {
+    return this.http.get<{ authorization_url: string }>(
+      `${this.baseUrl}/google/authorize?origin=${encodeURIComponent(origin)}`
+    );
+  }
+
+  completeSessionFromToken(token: string): Observable<ApplicationUser> {
+    return this.http
+      .get<ApplicationUser>(`${this.baseUrl}/me?token=${encodeURIComponent(token)}`)
+      .pipe(
+        tap((user) => {
+          this.setSession({ access_token: token, token_type: 'bearer', user });
+        })
+      );
   }
 
   updateProfile(data: { display_name: string; role: string; company: string }): Observable<ApplicationUser> {

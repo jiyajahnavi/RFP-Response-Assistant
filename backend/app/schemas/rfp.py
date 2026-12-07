@@ -373,6 +373,17 @@ class DocumentKnowledgeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class RFPSourceDocumentResponse(BaseModel):
+    SourceDocId: int
+    RfpId: int
+    FileName: str
+    FileType: str
+    FileSizeBytes: int
+    UploadedDate: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DocumentChunkResponse(BaseModel):
     ChunkId: int
     DocumentId: int

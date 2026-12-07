@@ -108,6 +108,7 @@ class RFP(Base):
     compliance_items = relationship("ComplianceAssessment", back_populates="rfp", cascade="all, delete-orphan")
     risk_items = relationship("RiskAssessment", back_populates="rfp", cascade="all, delete-orphan")
     documents = relationship("DocumentKnowledge", back_populates="rfp", cascade="all, delete-orphan")
+    source_documents = relationship("RFPSourceDocument", back_populates="rfp", cascade="all, delete-orphan", order_by="RFPSourceDocument.UploadedDate.desc()")
     workflow_runs = relationship("AIWorkflowRun", back_populates="rfp", cascade="all, delete-orphan")
 
     __table_args__ = (
@@ -305,6 +306,22 @@ class DocumentChunk(Base):
 
     # Relationships
     document = relationship("DocumentKnowledge", back_populates="chunks")
+
+
+class RFPSourceDocument(Base):
+    """Stores client RFP source files uploaded for viewing/parsing, kept strictly separate from Company Knowledge Base."""
+    __tablename__ = "rfp_source_documents"
+
+    SourceDocId = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    RfpId = Column(Integer, ForeignKey("rfps.RfpId", ondelete="CASCADE"), nullable=False, index=True)
+    FileName = Column(String(255), nullable=False)
+    FileType = Column(String(20), nullable=False)
+    FileSizeBytes = Column(Integer, nullable=False, default=0)
+    StoragePath = Column(String(500), nullable=True)
+    UploadedDate = Column(DateTime, default=utcnow, nullable=False)
+
+    # Relationships
+    rfp = relationship("RFP", back_populates="source_documents")
 
 
 class AIWorkflowRun(Base):

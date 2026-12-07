@@ -1,5 +1,6 @@
 from typing import Optional
 from fastapi import APIRouter, status
+from fastapi.responses import RedirectResponse
 
 from app.core.dependencies import AuthServiceDep
 from app.core.security import (
@@ -36,6 +37,24 @@ def login_user(req: UserLoginRequest, auth_service: AuthServiceDep):
 def google_oauth_login(req: GoogleOAuthRequest, auth_service: AuthServiceDep):
     """Authenticate or auto-provision account via Google OAuth."""
     return auth_service.google_oauth_login(req)
+
+
+@router.get("/google/authorize")
+def google_oauth_authorize(auth_service: AuthServiceDep, origin: Optional[str] = None):
+    """Generate Google OAuth 2.0 authorization URL for redirect flow."""
+    return auth_service.get_google_authorize_url(frontend_origin=origin)
+
+
+@router.get("/google/callback")
+def google_oauth_callback(
+    auth_service: AuthServiceDep,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+):
+    """Handle Google OAuth 2.0 authorization code callback and redirect back to frontend."""
+    redirect_url = auth_service.handle_google_callback(code=code, state=state, error=error)
+    return RedirectResponse(url=redirect_url)
 
 
 @router.put("/profile", response_model=AuthUserResponse)

@@ -1,6 +1,12 @@
+from pathlib import Path
 from typing import List
-from fastapi import APIRouter, Query, status, UploadFile, File
-from app.core.dependencies import AuditNotificationServiceDep, RFPServiceDep
+from fastapi import APIRouter, Query, status, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
+from app.core.dependencies import (
+    AuditNotificationServiceDep,
+    DocumentKnowledgeServiceDep,
+    RFPServiceDep,
+)
 from app.schemas.rfp import (
     RFPResponseSchema,
     RFPDetailResponse,
@@ -9,6 +15,7 @@ from app.schemas.rfp import (
     RFPQuestionBrief,
     QuestionCreate,
     DocumentIngestionResponse,
+    RFPSourceDocumentResponse,
     ErrorDetail,
 )
 
@@ -200,3 +207,75 @@ async def ingest_rfp_document(
         questions_extracted=len(created_questions),
         questions=[RFPQuestionBrief.model_validate(q) for q in created_questions],
     )
+
+
+@router.get(
+    "/{rfp_id}/documents",
+    response_model=List[RFPSourceDocumentResponse],
+    summary="List Uploaded Source Documents for an RFP",
+    description="Returns client RFP files uploaded for this RFP (kept separate from the Company Knowledge Base).",
+)
+def list_rfp_source_documents(
+    rfp_id: int,
+    service: RFPServiceDep,
+):
+    return service.list_source_documents(rfp_id)
+
+
+@router.get(
+    "/documents/{source_doc_id}/file",
+    summary="View or Download Uploaded RFP Source File",
+    description="Streams the original uploaded RFP PDF, DOCX, XLSX, or TXT file inline or as an attachment.",
+)
+def download_or_view_rfp_source_file(
+    source_doc_id: int,
+    service: RFPServiceDep,
+    inline: bool = Query(True),
+):
+    doc = service.get_source_document(source_doc_id)
+    if not doc.StoragePath or not Path(doc.StoragePath).is_file():
+        raise HTTPException(status_code=404, detail="Stored RFP file not found on disk")
+
+    media_types = {
+        "pdf": "application/pdf",
+        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "xls": "application/vnd.ms-excel",
+        "txt": "text/plain; charset=utf-8",
+        "csv": "text/csv; charset=utf-8",
+        "md": "text/markdown; charset=utf-8",
+    }
+    media_type = media_types.get((doc.FileType or "").lower(), "application/octet-stream")
+    disposition = "inline" if inline else "attachment"
+    return FileResponse(
+        path=doc.StoragePath,
+        media_type=media_type,
+        headers={"Content-Disposition": f'{disposition}; filename="{doc.FileName}"'},
+    )
+
+
+@router.get(
+    "/documents/{source_doc_id}/preview",
+    summary="Get Extracted Preview Blocks for Uploaded RFP Source File",
+    description="Returns page/section text blocks extracted from the uploaded RFP file for in-app viewing.",
+)
+def get_rfp_source_preview(
+    source_doc_id: int,
+    service: RFPServiceDep,
+    doc_service: DocumentKnowledgeServiceDep,
+):
+    doc = service.get_source_document(source_doc_id)
+    if not doc.StoragePath or not Path(doc.StoragePath).is_file():
+        raise HTTPException(status_code=404, detail="Stored RFP file not found on disk")
+
+    file_bytes = Path(doc.StoragePath).read_bytes()
+    blocks = doc_service._extract_text_blocks(doc.FileName, file_bytes)
+    return {
+        "source_doc_id": doc.SourceDocId,
+        "rfp_id": doc.RfpId,
+        "filename": doc.FileName,
+        "file_type": doc.FileType,
+        "file_size_bytes": doc.FileSizeBytes,
+        "uploaded_date": doc.UploadedDate,
+        "blocks": blocks,
+    }

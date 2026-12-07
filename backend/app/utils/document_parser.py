@@ -16,10 +16,15 @@ _QUESTION_START_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _EXPLICIT_Q_LABEL_PATTERN = re.compile(r"^q(uestion)?\s*\d+[\.:\)]\s+", re.IGNORECASE)
+_BULLET_START_PATTERN = re.compile(r"^[■•▪□●◆▸►\-\*]+\s+")
+_COLON_PREFIX_STRIP_PATTERN = re.compile(
+    r"^(?:.{0,140}?\b(?:clarification\s+questions?|questions?|requirements?|prompt)\s*:\s*)+",
+    re.IGNORECASE,
+)
 _SECTION_HEADING_PATTERN = re.compile(
     r"^(\d+(\.\d+)*\.?\s+)?(introduction|overview|background|about\s+(the\s+)?company|executive\s+summary|"
     r"table\s+of\s+contents|appendix|business\s+context|scope\s+of\s+work|document\s+control|glossary|"
-    r"confidential|page\s+\d+)",
+    r"clarification\s+questions|bidder\s+clarification\s+questions|confidential|page\s+\d+)",
     re.IGNORECASE,
 )
 _INTERROGATIVE_OR_PROMPT_PATTERN = re.compile(
@@ -36,12 +41,23 @@ _DOCX_TABLE_PREFIX_PATTERN = re.compile(r"^(\d+|Q\d+)[\.\)]", re.IGNORECASE)
 _SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=[\?\.\!])\s+")
 
 
+def _clean_extracted_question(text: str) -> str:
+    """Remove numbering, bullet glyphs, and inline 'Clarification questions:' header prefixes."""
+    clean = re.sub(r"\s+", " ", text or "").strip()
+    clean = _QUESTION_START_PATTERN.sub("", clean).strip()
+    clean = _COLON_PREFIX_STRIP_PATTERN.sub("", clean).strip()
+    clean = _BULLET_START_PATTERN.sub("", clean).strip()
+    return clean
+
+
 def _is_non_question_heading(text: str) -> bool:
     clean = text.strip()
     if not clean or len(clean) < 10:
         return True
     if clean.endswith("?"):
         return False
+    if clean.endswith(":") and len(clean.split()) <= 10:
+        return True
     if _SECTION_HEADING_PATTERN.match(clean) and len(clean.split()) <= 12:
         return True
     words = clean.split()
@@ -85,7 +101,16 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
         current_is_explicit_q = False
 
     for line in lines:
-        if _EXPLICIT_Q_LABEL_PATTERN.match(line):
+        if _BULLET_START_PATTERN.match(line):
+            _flush_current()
+            cleaned = _BULLET_START_PATTERN.sub("", line).strip()
+            if cleaned:
+                if cleaned.endswith("?"):
+                    candidates.append(_clean_extracted_question(cleaned))
+                elif not _is_non_question_heading(cleaned):
+                    current_question = [cleaned]
+                    current_is_explicit_q = False
+        elif _EXPLICIT_Q_LABEL_PATTERN.match(line):
             _flush_current()
             cleaned = _QUESTION_START_PATTERN.sub("", line).strip()
             if cleaned:
@@ -104,7 +129,7 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
                 _flush_current()
             else:
                 _flush_current()
-                candidates.append(line)
+                candidates.append(_clean_extracted_question(line))
         else:
             if current_question:
                 # Stop absorbing if the line is a new heading or too long prose
@@ -118,26 +143,28 @@ def extract_questions_from_text(raw_text: str) -> List[Dict[str, Any]]:
     # Extract any individual sentences ending with '?' from raw text if candidates look thin
     explicit_question_sentences: List[str] = []
     for sent in _SENTENCE_SPLIT_PATTERN.split(raw_text):
-        s_clean = re.sub(r"\s+", " ", sent).strip()
-        s_clean = _QUESTION_START_PATTERN.sub("", s_clean).strip()
-        if s_clean.endswith("?") and len(s_clean) > 12 and not _is_non_question_heading(s_clean):
-            explicit_question_sentences.append(s_clean)
+        # Split inline bullets if a heading + bullet appeared without sentence punctuation
+        for sub in re.split(r"[■•▪□●◆]\s*", sent):
+            s_clean = _clean_extracted_question(sub)
+            if s_clean.endswith("?") and len(s_clean) > 12 and not _is_non_question_heading(s_clean):
+                explicit_question_sentences.append(s_clean)
 
     # Prefer crisp '?' sentences when multiple exist and numbered parsing grabbed prose
     final_questions: List[str] = []
     seen = set()
     source_list = explicit_question_sentences if len(explicit_question_sentences) >= 2 and len(candidates) < len(explicit_question_sentences) else candidates
     for q in source_list:
-        norm = re.sub(r"\s+", " ", q).strip()
-        if len(norm) > 10 and norm.lower() not in seen:
+        norm = _clean_extracted_question(q)
+        if len(norm) > 10 and norm.lower() not in seen and not _is_non_question_heading(norm):
             seen.add(norm.lower())
             final_questions.append(norm)
 
     if not final_questions:
         for q in explicit_question_sentences:
-            if q.lower() not in seen:
-                seen.add(q.lower())
-                final_questions.append(q)
+            norm = _clean_extracted_question(q)
+            if norm.lower() not in seen:
+                seen.add(norm.lower())
+                final_questions.append(norm)
 
     return [{"QuestionText": q, "Category": classify_question(q)} for q in final_questions]
 

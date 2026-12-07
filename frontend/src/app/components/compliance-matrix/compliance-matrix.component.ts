@@ -105,29 +105,38 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       <!-- Compliance Matrix Table -->
       <div class="matrix-table-panel">
         <table class="compliance-table">
+          <colgroup>
+            <col style="width: 104px;" />
+            <col style="width: 29%;" />
+            <col style="width: 16%;" />
+            <col style="width: 120px;" />
+            <col style="width: 22%;" />
+            <col style="width: 148px;" />
+            <col style="width: 96px;" />
+          </colgroup>
           <thead>
             <tr>
-              <th style="width: 100px;">Req ID</th>
+              <th>Req ID</th>
               <th>Requirement & Scope</th>
-              <th style="width: 120px;">Category</th>
-              <th style="width: 130px;">Tender Response</th>
+              <th>Category</th>
+              <th>Tender Response</th>
               <th>Verified Evidence Source</th>
-              <th style="width: 140px;">Compliance Status</th>
-              <th style="width: 100px; text-align: right;">Action</th>
+              <th>Compliance Status</th>
+              <th style="text-align: right;">Action</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let item of filteredItems">
               <td>
-                <span class="req-id">{{ item.RequirementIdStr }}</span>
+                <span class="req-id">{{ item.RequirementId || item.RequirementIdStr || ('REQ-' + item.AssessmentId) }}</span>
               </td>
               <td>
                 <div class="req-desc">{{ item.RequirementDescription }}</div>
                 <div class="req-sub" *ngIf="item.Notes">{{ item.Notes }}</div>
               </td>
               <td>
-                <span class="type-badge" [ngClass]="item.Category.toLowerCase()">
-                  {{ item.Category }}
+                <span class="type-badge" [ngClass]="(item.Category || 'general').toLowerCase().split(' ')[0]">
+                  {{ item.Category || 'General' }}
                 </span>
               </td>
               <td>
@@ -370,12 +379,16 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
 
     .compliance-table {
       width: 100%;
+      min-width: 1020px;
+      table-layout: fixed;
       border-collapse: collapse;
       text-align: left;
       font-size: 0.825rem;
@@ -392,10 +405,84 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       letter-spacing: 0.04em;
     }
 
+    .compliance-table th {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-right: 1px solid #f1f5f9;
+      box-sizing: border-box;
+    }
+
     .compliance-table td {
-      padding: 14px 18px;
+      padding: 14px 16px;
       border-bottom: 1px solid #f1f5f9;
-      vertical-align: middle;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: top;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+
+    .compliance-table th:last-child,
+    .compliance-table td:last-child {
+      border-right: none;
+    }
+
+    .compliance-table .req-id,
+    .compliance-table .req-desc,
+    .compliance-table .req-sub {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .compliance-table .type-badge {
+      display: inline-block;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.35;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .compliance-table .evidence-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .compliance-table .evidence-cell svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .compliance-table .evidence-cell span {
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .compliance-table .status-badge,
+    .compliance-table .response-pill {
+      display: inline-flex;
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.25;
     }
 
     .req-id {
@@ -555,14 +642,17 @@ export class ComplianceMatrixComponent implements OnInit {
 
   get filteredItems(): ComplianceAssessment[] {
     return this.complianceItems.filter((item) => {
+      const reqId = (item.RequirementId || item.RequirementIdStr || '').toLowerCase();
+      const cat = (item.Category || 'general').toLowerCase();
+      const q = this.searchQuery.toLowerCase();
       const matchSearch =
         !this.searchQuery ||
-        item.RequirementDescription.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-        item.RequirementIdStr.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-        (item.EvidenceSource && item.EvidenceSource.toLowerCase().includes(this.searchQuery.toLowerCase()));
+        (item.RequirementDescription || '').toLowerCase().includes(q) ||
+        reqId.includes(q) ||
+        (item.EvidenceSource && item.EvidenceSource.toLowerCase().includes(q));
 
       const matchCategory =
-        this.categoryFilter === 'ALL' || item.Category.toLowerCase() === this.categoryFilter.toLowerCase();
+        this.categoryFilter === 'ALL' || cat === this.categoryFilter.toLowerCase();
 
       const matchStatus =
         this.statusFilter === 'ALL' ||

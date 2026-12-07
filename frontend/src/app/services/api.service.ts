@@ -14,7 +14,8 @@ import {
   AnswerQualityAudit,
   ComplianceAssessment,
   RiskRadarOverview,
-    DocumentKnowledgeItem,
+  DocumentKnowledgeItem,
+  RfpSourceDocument,
   DocumentSearchResponse,
   DocumentSyncResponse,
   RagStatusResponse,
@@ -30,7 +31,9 @@ import {
 })
 export class ApiService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://127.0.0.1:8000/api/v1';
+  private apiHost =
+    typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'localhost' : '127.0.0.1';
+  private baseUrl = `http://${this.apiHost}:8000/api/v1`;
 
   // --- Health ---
   checkHealth(): Observable<any> {
@@ -287,6 +290,26 @@ export class ApiService {
     blocks: Array<{ page: number; heading: string; text: string }>;
   }> {
     return this.http.get<any>(`${this.baseUrl}/documents/${documentId}/preview`);
+  }
+
+  getRfpSourceDocuments(rfpId: number): Observable<RfpSourceDocument[]> {
+    return this.http.get<RfpSourceDocument[]>(`${this.baseUrl}/rfps/${rfpId}/documents`);
+  }
+
+  getRfpSourceFileUrl(sourceDocId: number, inline = true): string {
+    return `${this.baseUrl}/rfps/documents/${sourceDocId}/file?inline=${inline}`;
+  }
+
+  getRfpSourcePreview(sourceDocId: number): Observable<{
+    source_doc_id: number;
+    rfp_id: number;
+    filename: string;
+    file_type: string;
+    file_size_bytes: number;
+    uploaded_date: string;
+    blocks: Array<{ page: number; heading: string; text: string }>;
+  }> {
+    return this.http.get<any>(`${this.baseUrl}/rfps/documents/${sourceDocId}/preview`);
   }
 
   chatCopilot(rfpId: number, message: string, history: Array<{ role: string; content: string }> = []): Observable<CopilotChatResponse> {

@@ -119,7 +119,10 @@ class EnterpriseRepository:
         tenant_id: Optional[str] = None,
         status: Optional[str] = None,
     ) -> List[DocumentKnowledge]:
-        stmt = select(DocumentKnowledge)
+        stmt = select(DocumentKnowledge).where(
+            DocumentKnowledge.Department.is_(None)
+            | (DocumentKnowledge.Department != "RFP Source Document")
+        )
         if rfp_id is not None:
             stmt = stmt.where(DocumentKnowledge.RfpId == rfp_id)
         if department:

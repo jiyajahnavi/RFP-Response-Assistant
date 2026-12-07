@@ -169,3 +169,83 @@ def test_extract_questions_filters_section_headings():
     assert any("guaranteed SLA uptime" in t for t in texts)
     assert not any("About the Company" in t for t in texts)
     assert not any("Introduction & Company Overview" in t for t in texts)
+
+
+def test_extract_questions_strips_clarification_prefixes_and_bullets():
+    raw_text = """
+    3.5 Clarification Questions – User & Process Design
+    Bidder clarification questions:
+     ■ Which user roles may create shipments: customers, internal staff, or both?
+    ■ Are shipments booked individually, through bulk upload, or through both channels?
+    """
+    extracted = extract_questions_from_text(raw_text)
+    texts = [item["QuestionText"] for item in extracted]
+    assert texts == [
+        "Which user roles may create shipments: customers, internal staff, or both?",
+        "Are shipments booked individually, through bulk upload, or through both channels?",
+    ]
+
+
+def test_google_oauth_authorize_and_callback_flow(client, db_session, monkeypatch):
+    from types import SimpleNamespace
+    from urllib.parse import urlparse, parse_qs
+    import app.services.auth_service as auth_svc_mod
+
+    monkeypatch.setattr(auth_svc_mod.settings if hasattr(auth_svc_mod, "settings") else auth_svc_mod.get_settings(), "GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com", raising=False)
+    monkeypatch.setattr(auth_svc_mod.get_settings(), "GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    monkeypatch.setattr(auth_svc_mod.get_settings(), "GOOGLE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setattr(auth_svc_mod.get_settings(), "GOOGLE_REDIRECT_URI", "http://localhost:8000/api/auth/google/callback")
+
+    auth_res = client.get("/api/v1/auth/google/authorize", params={"origin": "http://localhost:4200"})
+    assert auth_res.status_code == 200
+    auth_url = auth_res.json()["authorization_url"]
+    assert "accounts.google.com/o/oauth2/v2/auth" in auth_url
+    parsed_q = parse_qs(urlparse(auth_url).query)
+    assert parsed_q["client_id"] == ["test-client-id.apps.googleusercontent.com"]
+    assert parsed_q["redirect_uri"] == ["http://localhost:8000/api/auth/google/callback"]
+    state_token = parsed_q["state"][0]
+
+    class FakeHttpxClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, data=None):
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {"access_token": "mock_google_access_tok", "id_token": ""},
+            )
+
+        def get(self, url, headers=None):
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {
+                    "email": "oauth.user@example.com",
+                    "name": "OAuth User",
+                    "picture": "https://example.com/avatar.png",
+                },
+            )
+
+    monkeypatch.setattr(auth_svc_mod.httpx, "Client", FakeHttpxClient)
+
+    cb_res = client.get(
+        "/api/auth/google/callback",
+        params={"code": "mock_auth_code", "state": state_token},
+        follow_redirects=False,
+    )
+    assert cb_res.status_code in (302, 307)
+    location = cb_res.headers["location"]
+    assert location.startswith("http://localhost:4200/login#")
+    assert "oauth_token=" in location
+    assert "is_new_user=true" in location
+
+    frag = parse_qs(urlparse(location).fragment)
+    me_res = client.get("/api/v1/auth/me", params={"token": frag["oauth_token"][0]})
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == "oauth.user@example.com"
+    assert me_res.json()["auth_provider"] == "google"

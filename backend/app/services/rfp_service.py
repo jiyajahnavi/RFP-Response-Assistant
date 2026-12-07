@@ -3,10 +3,11 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Any, List, Optional, Union
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.repositories.rfp_repository import RFPRepository
-from app.models.entities import RFP, RFPQuestion, ApplicationUser, DocumentKnowledge
+from app.models.entities import RFP, RFPQuestion, ApplicationUser, RFPSourceDocument
 from app.schemas.rfp import (
     RFPCreate,
     RFPUpdate,
@@ -76,7 +77,21 @@ class RFPService:
     def delete_rfp(self, rfp_id: int) -> None:
         logger.info("Deleting RFP with id: %d", rfp_id)
         rfp = self.get_rfp_by_id(rfp_id)
+        db = getattr(self.repository, "db", None)
+        stored_paths = []
+        if db is not None:
+            source_docs = list(
+                db.scalars(select(RFPSourceDocument).where(RFPSourceDocument.RfpId == rfp_id)).all()
+            )
+            stored_paths = [d.StoragePath for d in source_docs if d.StoragePath]
         self.repository.delete(rfp)
+        for path_str in stored_paths:
+            try:
+                p = Path(path_str)
+                if p.is_file():
+                    p.unlink()
+            except Exception as exc:
+                logger.warning("Failed to remove stored RFP source file %s: %s", path_str, exc)
         if self.vector_store is not None:
             try:
                 self.vector_store.delete_rfp_documents(rfp_id)
@@ -150,27 +165,23 @@ class RFPService:
 
     # --- Document Ingestion ---
     def _save_rfp_source_document(self, rfp_id: int, filename: str, file_bytes: bytes) -> None:
-        """Persist uploaded RFP questionnaire file on disk and register in DocumentKnowledge for viewing."""
+        """Persist uploaded RFP questionnaire file on disk and in rfp_source_documents (separate from Company Knowledge Base)."""
         db = getattr(self.repository, "db", None)
         if db is None:
             return
         try:
             ext = filename.split(".")[-1].lower() if "." in filename else "bin"
             safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(filename or "rfp_document"))
-            storage_dir = Path(settings.UPLOAD_STORAGE_DIR).resolve()
+            storage_dir = Path(settings.UPLOAD_STORAGE_DIR).resolve() / "rfp_sources"
             storage_dir.mkdir(parents=True, exist_ok=True)
             timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
             target_path = storage_dir / f"rfp_{rfp_id}_{timestamp}_{safe_name}"
             target_path.write_bytes(file_bytes)
 
-            doc_record = DocumentKnowledge(
+            doc_record = RFPSourceDocument(
                 RfpId=rfp_id,
-                TenantId="default",
                 FileName=filename,
                 FileType=ext,
-                Department="RFP Source Document",
-                Status="Stored",
-                TotalChunks=0,
                 FileSizeBytes=len(file_bytes),
                 StoragePath=str(target_path),
                 UploadedDate=datetime.now(timezone.utc),
@@ -179,6 +190,25 @@ class RFPService:
             db.commit()
         except Exception as exc:
             logger.warning("Failed to save uploaded RFP source document metadata: %s", exc)
+
+    def list_source_documents(self, rfp_id: int) -> List[RFPSourceDocument]:
+        self.get_rfp_by_id(rfp_id)
+        db = getattr(self.repository, "db", None)
+        if db is None:
+            return []
+        stmt = (
+            select(RFPSourceDocument)
+            .where(RFPSourceDocument.RfpId == rfp_id)
+            .order_by(RFPSourceDocument.UploadedDate.desc())
+        )
+        return list(db.scalars(stmt).all())
+
+    def get_source_document(self, source_doc_id: int) -> RFPSourceDocument:
+        db = getattr(self.repository, "db", None)
+        doc = db.get(RFPSourceDocument, source_doc_id) if db is not None else None
+        if not doc:
+            raise EntityNotFoundException("RFPSourceDocument", source_doc_id)
+        return doc
 
     def ingest_document(self, rfp_id: int, filename: str, file_bytes: bytes) -> List[RFPQuestion]:
         """

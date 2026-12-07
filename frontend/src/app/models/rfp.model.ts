@@ -184,16 +184,21 @@ export interface ComplianceAssessment {
   AssessmentId: number;
   RfpId: number;
   QuestionId?: number;
-  RequirementIdStr: string;
+  RequirementIdStr?: string;
+  RequirementId?: string;
   RequirementDescription: string;
   Category: string;
   ComplianceStatus: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | 'Needs Review' | string;
-  ConfidenceScore: number;
+  ConfidenceScore?: number;
+  Confidence?: number;
   EvidenceSource?: string;
   AssignedTo?: string;
+  AssignedTeamMember?: string;
   Reviewer?: string;
   Notes?: string;
   LastUpdated?: string;
+  CreatedDate?: string;
+  UpdatedDate?: string;
 }
 
 export interface RiskAssessment {
@@ -237,6 +242,15 @@ export interface DocumentKnowledgeItem {
   LastIndexedDate?: string;
   ExpirationDate?: string;
   ExpiresDate?: string;
+}
+
+export interface RfpSourceDocument {
+  SourceDocId: number;
+  RfpId: number;
+  FileName: string;
+  FileType: string;
+  FileSizeBytes: number;
+  UploadedDate: string;
 }
 
 export interface DocumentSearchResponse {

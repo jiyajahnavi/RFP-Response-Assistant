@@ -10,7 +10,7 @@ import {
   RFPResponse,
   ResponseVersion,
   AnalyticsData,
-  DocumentKnowledgeItem,
+  RfpSourceDocument,
   EvidenceAnalysisResponse,
   AnswerQualityAudit,
   ComplianceAssessment,
@@ -351,43 +351,54 @@ import {
             </button>
           </div>
 
-          <table class="enterprise-table">
-            <thead>
-              <tr>
-                <th>Req ID</th>
-                <th>Requirement Description</th>
-                <th>Category</th>
-                <th>Compliance Status</th>
-                <th>Confidence</th>
-                <th>Evidence Source</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of complianceItems">
-                <td><span class="req-id-badge">{{ item.RequirementIdStr }}</span></td>
-                <td><div class="req-desc">{{ item.RequirementDescription }}</div></td>
-                <td><span class="cat-pill">{{ item.Category }}</span></td>
-                <td>
-                  <select class="input-enterprise select-status-table" [(ngModel)]="item.ComplianceStatus" (change)="saveComplianceStatus(item)">
-                    <option value="Compliant">Compliant</option>
-                    <option value="Partially Compliant">Partially Compliant</option>
-                    <option value="Non-Compliant">Non-Compliant</option>
-                    <option value="Needs Review">Needs Review</option>
-                  </select>
-                </td>
-                <td>{{ (item.ConfidenceScore * 100) | number:'1.0-0' }}%</td>
-                <td><span class="evidence-source-txt">{{ item.EvidenceSource || 'Enterprise Knowledge Base' }}</span></td>
-                <td><input type="text" class="input-enterprise input-notes" [(ngModel)]="item.Notes" (blur)="saveComplianceStatus(item)" placeholder="Add SME notes..." /></td>
-              </tr>
+          <div class="matrix-table-scroll">
+            <table class="enterprise-table matrix-enterprise-table">
+              <colgroup>
+                <col style="width: 96px;" />
+                <col style="width: 28%;" />
+                <col style="width: 14%;" />
+                <col style="width: 150px;" />
+                <col style="width: 88px;" />
+                <col style="width: 18%;" />
+                <col style="width: 180px;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Req ID</th>
+                  <th>Requirement Description</th>
+                  <th>Category</th>
+                  <th>Compliance Status</th>
+                  <th>Confidence</th>
+                  <th>Evidence Source</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of complianceItems">
+                  <td><span class="req-id-badge">{{ item.RequirementId || item.RequirementIdStr || ('REQ-' + item.AssessmentId) }}</span></td>
+                  <td><div class="req-desc">{{ item.RequirementDescription }}</div></td>
+                  <td><span class="cat-pill">{{ item.Category || 'General' }}</span></td>
+                  <td>
+                    <select class="input-enterprise select-status-table" [(ngModel)]="item.ComplianceStatus" (change)="saveComplianceStatus(item)">
+                      <option value="Compliant">Compliant</option>
+                      <option value="Partially Compliant">Partially Compliant</option>
+                      <option value="Non-Compliant">Non-Compliant</option>
+                      <option value="Needs Review">Needs Review</option>
+                    </select>
+                  </td>
+                  <td><span class="confidence-cell">{{ ((item.Confidence ?? item.ConfidenceScore ?? 0) * 100) | number:'1.0-0' }}%</span></td>
+                  <td><span class="evidence-source-txt">{{ item.EvidenceSource || 'Enterprise Knowledge Base' }}</span></td>
+                  <td><input type="text" class="input-enterprise input-notes" [(ngModel)]="item.Notes" (blur)="saveComplianceStatus(item)" placeholder="Add SME notes..." /></td>
+                </tr>
 
-              <tr *ngIf="complianceItems.length === 0">
-                <td colspan="7" class="empty-state">
-                  No compliance matrix items generated yet. Run the Autonomous Pipeline to extract.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                <tr *ngIf="complianceItems.length === 0">
+                  <td colspan="7" class="empty-state">
+                    No compliance matrix items generated yet. Run the Autonomous Pipeline to extract.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -527,26 +538,30 @@ import {
 
       <!-- VIEW UPLOADED RFP DOCUMENT MODAL -->
       <div class="modal-backdrop" *ngIf="showViewRfpModal" (click)="showViewRfpModal = false">
-        <div class="glass-panel light-modal-card view-rfp-modal" (click)="$event.stopPropagation()">
+        <div class="light-modal-card view-rfp-modal" (click)="$event.stopPropagation()">
           <div class="light-modal-header">
-            <div>
+            <div class="modal-header-text">
+              <div class="modal-eyebrow">RFP-{{ rfp.RfpId }} • SOURCE DOCUMENTS</div>
               <h3 class="light-modal-title">Uploaded RFP Documents — {{ rfp.Title }}</h3>
-              <p class="light-modal-subtitle">View original uploaded files or extracted contents for RFP-{{ rfp.RfpId }}</p>
+              <p class="light-modal-subtitle">Inspect original uploaded PDFs or extracted page content without leaving the workbench.</p>
             </div>
-            <button class="light-modal-close" (click)="showViewRfpModal = false">✕</button>
+            <button class="light-modal-close" (click)="showViewRfpModal = false" title="Close modal">✕</button>
           </div>
 
-          <div class="rfp-docs-layout" *ngIf="rfpDocuments.length > 0; else noRfpDocsTpl">
+          <div *ngIf="isLoadingDocs" class="preview-loading">Loading uploaded RFP documents...</div>
+
+          <div class="rfp-docs-layout" *ngIf="!isLoadingDocs && rfpDocuments.length > 0; else noRfpDocsTpl">
             <div class="rfp-docs-sidebar">
+              <div class="sidebar-list-label">FILES ({{ rfpDocuments.length }})</div>
               <div
                 *ngFor="let doc of rfpDocuments"
                 class="rfp-doc-item"
-                [class.active]="selectedPreviewDoc?.DocumentId === doc.DocumentId"
+                [class.active]="selectedPreviewDoc?.SourceDocId === doc.SourceDocId"
                 (click)="selectPreviewDocument(doc)"
               >
                 <div class="rfp-doc-name">{{ doc.FileName }}</div>
                 <div class="rfp-doc-meta">
-                  <span class="type-pill">{{ doc.FileType.toUpperCase() }}</span>
+                  <span class="type-pill">{{ (doc.FileType || 'FILE').toUpperCase() }}</span>
                   <span>{{ doc.UploadedDate | date:'mediumDate' }}</span>
                 </div>
               </div>
@@ -554,27 +569,30 @@ import {
 
             <div class="rfp-doc-viewer" *ngIf="selectedPreviewDoc">
               <div class="viewer-toolbar">
-                <div>
-                  <strong>{{ selectedPreviewDoc.FileName }}</strong>
-                  <span class="viewer-meta"> ({{ selectedPreviewDoc.FileType.toUpperCase() }})</span>
+                <div class="viewer-file-info">
+                  <strong class="viewer-filename">{{ selectedPreviewDoc.FileName }}</strong>
+                  <span class="viewer-meta">
+                    {{ (selectedPreviewDoc.FileType || 'FILE').toUpperCase() }}
+                    <ng-container *ngIf="previewBlocks.length > 0"> • {{ previewBlocks.length }} section(s)</ng-container>
+                  </span>
                 </div>
                 <div class="viewer-actions">
                   <button
-                    *ngIf="selectedPreviewDoc.FileType.toLowerCase() === 'pdf'"
+                    *ngIf="(selectedPreviewDoc.FileType || '').toLowerCase() === 'pdf'"
                     class="btn-enterprise btn-enterprise-secondary btn-sm"
                     (click)="pdfPreviewMode = pdfPreviewMode === 'embed' ? 'text' : 'embed'"
                   >
                     {{ pdfPreviewMode === 'embed' ? 'Show Extracted Text' : 'Show PDF Viewer' }}
                   </button>
                   <a
-                    [href]="api.getDocumentFileUrl(selectedPreviewDoc.DocumentId, true)"
+                    [href]="api.getRfpSourceFileUrl(selectedPreviewDoc.SourceDocId, true)"
                     target="_blank"
                     class="btn-enterprise btn-enterprise-secondary btn-sm"
                   >
                     Open in New Tab
                   </a>
                   <a
-                    [href]="api.getDocumentFileUrl(selectedPreviewDoc.DocumentId, false)"
+                    [href]="api.getRfpSourceFileUrl(selectedPreviewDoc.SourceDocId, false)"
                     target="_blank"
                     class="btn-enterprise btn-enterprise-primary btn-sm"
                   >
@@ -587,7 +605,7 @@ import {
 
               <!-- Embedded PDF Viewer -->
               <iframe
-                *ngIf="!isLoadingPreview && selectedPreviewDoc.FileType.toLowerCase() === 'pdf' && pdfPreviewMode === 'embed' && selectedPdfSafeUrl"
+                *ngIf="!isLoadingPreview && (selectedPreviewDoc.FileType || '').toLowerCase() === 'pdf' && pdfPreviewMode === 'embed' && selectedPdfSafeUrl"
                 [src]="selectedPdfSafeUrl"
                 class="pdf-iframe"
               ></iframe>
@@ -595,7 +613,7 @@ import {
               <!-- Extracted Page/Section Text Viewer (DOCX, XLSX, TXT, or PDF Text mode) -->
               <div
                 class="extracted-blocks-viewer"
-                *ngIf="!isLoadingPreview && (selectedPreviewDoc.FileType.toLowerCase() !== 'pdf' || pdfPreviewMode === 'text')"
+                *ngIf="!isLoadingPreview && ((selectedPreviewDoc.FileType || '').toLowerCase() !== 'pdf' || pdfPreviewMode === 'text')"
               >
                 <div class="extracted-block" *ngFor="let b of previewBlocks">
                   <div class="block-heading">{{ b.heading }} (Page {{ b.page }})</div>
@@ -609,7 +627,7 @@ import {
           </div>
 
           <ng-template #noRfpDocsTpl>
-            <div class="empty-docs-box">
+            <div class="empty-docs-box" *ngIf="!isLoadingDocs">
               <p>No RFP source documents have been stored for this RFP yet.</p>
               <button class="btn-enterprise btn-enterprise-primary" (click)="fileInput.click(); showViewRfpModal = false">
                 Upload &amp; Ingest RFP Document
@@ -621,23 +639,24 @@ import {
 
       <!-- RFP SETTINGS MODAL (Edit RFP Name, Client, Deadline, Status, Description) -->
       <div class="modal-backdrop" *ngIf="showSettingsModal" (click)="showSettingsModal = false">
-        <div class="glass-panel light-modal-card settings-modal" (click)="$event.stopPropagation()">
+        <div class="light-modal-card settings-modal" (click)="$event.stopPropagation()">
           <div class="light-modal-header">
-            <div>
+            <div class="modal-header-text">
+              <div class="modal-eyebrow">PROJECT CONFIGURATION</div>
               <h3 class="light-modal-title">RFP Settings — RFP-{{ rfp.RfpId }}</h3>
               <p class="light-modal-subtitle">Update proposal title, client organization, target deadline, and status.</p>
             </div>
-            <button class="light-modal-close" (click)="showSettingsModal = false">✕</button>
+            <button class="light-modal-close" (click)="showSettingsModal = false" title="Close modal">✕</button>
           </div>
 
           <div class="settings-form">
             <div class="form-field">
-              <label>RFP Name / Title *</label>
+              <label>RFP Name / Title <span class="req-star">*</span></label>
               <input type="text" class="input-enterprise" [(ngModel)]="settingsForm.Title" placeholder="Enter RFP title..." />
             </div>
 
             <div class="form-field">
-              <label>Client / Customer Name *</label>
+              <label>Client / Customer Name <span class="req-star">*</span></label>
               <input type="text" class="input-enterprise" [(ngModel)]="settingsForm.CustomerName" placeholder="Enter client organization..." />
             </div>
 
@@ -666,7 +685,7 @@ import {
 
             <div class="form-field">
               <label>Scope &amp; Description</label>
-              <textarea class="input-enterprise" rows="4" [(ngModel)]="settingsForm.Description" placeholder="Executive summary or RFP scope notes..."></textarea>
+              <textarea class="input-enterprise settings-textarea" rows="4" [(ngModel)]="settingsForm.Description" placeholder="Executive summary or RFP scope notes..."></textarea>
             </div>
 
             <div class="settings-error" *ngIf="settingsError">{{ settingsError }}</div>
@@ -1318,43 +1337,149 @@ import {
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .matrix-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .matrix-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    .matrix-enterprise-table {
+      width: 100%;
+      min-width: 980px;
+      table-layout: fixed;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.825rem;
+    }
+
+    .matrix-enterprise-table th {
+      background: #f8fafc;
+      padding: 12px 14px;
+      font-size: 0.725rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .matrix-enterprise-table th:last-child,
+    .matrix-enterprise-table td:last-child {
+      border-right: none;
+    }
+
+    .matrix-enterprise-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: top;
+      color: #0f172a;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+
+    .matrix-enterprise-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .matrix-enterprise-table tbody tr:hover td {
+      background: #f8fafc;
     }
 
     .req-id-badge {
+      display: inline-block;
+      max-width: 100%;
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: #ffffff;
+      font-size: 0.725rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 3px 8px;
+      border-radius: 6px;
+      overflow-wrap: anywhere;
     }
 
     .req-desc {
-      max-width: 480px;
-      line-height: 1.4;
+      width: 100%;
+      max-width: 100%;
+      color: #0f172a;
+      font-size: 0.825rem;
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .cat-pill {
-      font-size: 0.725rem;
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-      background: rgba(255, 255, 255, 0.08);
-      color: #e5e5e5;
+      display: inline-block;
+      max-width: 100%;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.35;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .confidence-cell {
+      display: inline-block;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 0.825rem;
+    }
+
+    .evidence-source-txt {
+      display: block;
+      width: 100%;
+      font-size: 0.775rem;
+      line-height: 1.4;
+      color: #475569;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .select-status-table {
       font-size: 0.775rem;
-      padding: 4px 8px;
-      width: 140px;
+      padding: 6px 8px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     .input-notes {
       font-size: 0.775rem;
-      padding: 4px 8px;
-      width: 180px;
+      padding: 6px 8px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     /* Risk View */
@@ -1534,6 +1659,12 @@ import {
       flex: 1;
     }
 
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.775rem;
+      border-radius: 8px;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1541,12 +1672,12 @@ import {
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      z-index: 1000;
       padding: 20px;
     }
 
@@ -1647,24 +1778,26 @@ import {
     .light-modal-card {
       background: #ffffff;
       color: #0f172a;
-      border-radius: var(--radius-xl);
+      border-radius: 18px;
       padding: 24px;
       border: 1px solid #e2e8f0;
       box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
-      max-height: 88vh;
+      max-height: 90vh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       gap: 16px;
+      box-sizing: border-box;
     }
 
     .view-rfp-modal {
-      width: 980px;
+      width: 1020px;
       max-width: 95vw;
-      height: 82vh;
+      height: 84vh;
     }
 
     .settings-modal {
-      width: 560px;
+      width: 600px;
       max-width: 95vw;
     }
 
@@ -1672,8 +1805,24 @@ import {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      padding-bottom: 12px;
+      gap: 16px;
+      padding-bottom: 14px;
       border-bottom: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+
+    .modal-header-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .modal-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #2563eb;
+      margin-bottom: 4px;
     }
 
     .light-modal-title {
@@ -1681,44 +1830,66 @@ import {
       font-weight: 800;
       color: #0f172a;
       margin: 0;
+      overflow-wrap: anywhere;
     }
 
     .light-modal-subtitle {
       font-size: 0.8rem;
       color: #64748b;
       margin: 4px 0 0 0;
+      line-height: 1.4;
     }
 
     .light-modal-close {
       background: #f1f5f9;
-      border: none;
-      width: 30px;
-      height: 30px;
+      border: 1px solid #e2e8f0;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: #475569;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .light-modal-close:hover {
+      background: #e2e8f0;
+      color: #0f172a;
     }
 
     .rfp-docs-layout {
       display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 16px;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
       flex: 1;
       min-height: 0;
+      overflow: hidden;
     }
 
     .rfp-docs-sidebar {
       border-right: 1px solid #e2e8f0;
-      padding-right: 12px;
+      padding-right: 14px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-width: 0;
+    }
+
+    .sidebar-list-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      padding: 2px 2px 4px;
     }
 
     .rfp-doc-item {
-      padding: 10px 12px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid #e2e8f0;
       background: #f8fafc;
@@ -1726,23 +1897,32 @@ import {
       transition: all 0.15s ease;
     }
 
+    .rfp-doc-item:hover {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+    }
+
     .rfp-doc-item.active {
       background: #eff6ff;
       border-color: #2563eb;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
     }
 
     .rfp-doc-name {
       font-size: 0.8rem;
       font-weight: 700;
       color: #0f172a;
+      overflow-wrap: anywhere;
       word-break: break-word;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+      line-height: 1.35;
     }
 
     .rfp-doc-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 0.7rem;
       color: #64748b;
     }
@@ -1751,40 +1931,68 @@ import {
       background: #dbeafe;
       color: #1d4ed8;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 2px 6px;
       border-radius: 4px;
+      font-size: 0.675rem;
     }
 
     .rfp-doc-viewer {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
+      min-width: 0;
       min-height: 0;
+      overflow: hidden;
     }
 
     .viewer-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #f1f5f9;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .viewer-file-info {
+      min-width: 0;
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .viewer-filename {
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .viewer-meta {
       color: #64748b;
-      font-size: 0.75rem;
+      font-size: 0.725rem;
+      font-weight: 600;
     }
 
     .viewer-actions {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .pdf-iframe {
       width: 100%;
       flex: 1;
+      min-height: 360px;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       background: #f8fafc;
@@ -1792,6 +2000,7 @@ import {
 
     .extracted-blocks-viewer {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -1803,48 +2012,76 @@ import {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      padding: 12px;
+      padding: 14px;
     }
 
     .block-heading {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 800;
       color: #2563eb;
       margin-bottom: 6px;
       text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .block-text {
       margin: 0;
       font-family: inherit;
       font-size: 0.825rem;
-      line-height: 1.5;
+      line-height: 1.55;
       color: #1e293b;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
       word-break: break-word;
     }
 
     .preview-loading, .empty-preview, .empty-docs-box {
-      padding: 32px;
+      padding: 36px 24px;
       text-align: center;
       color: #64748b;
       font-size: 0.85rem;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 12px;
+      flex: 1;
     }
 
     .settings-form {
       display: flex;
       flex-direction: column;
       gap: 14px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 4px 2px 0;
+    }
+
+    .settings-form .input-enterprise {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .settings-form input.input-enterprise,
+    .settings-form select.input-enterprise {
+      height: 40px;
+    }
+
+    .settings-textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.5;
     }
 
     .form-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
+    }
+
+    .form-field {
+      min-width: 0;
     }
 
     .form-field label {
@@ -1855,7 +2092,15 @@ import {
       margin-bottom: 6px;
     }
 
+    .req-star {
+      color: #dc2626;
+    }
+
     .settings-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 12px;
       color: #dc2626;
       font-size: 0.8rem;
       font-weight: 600;
@@ -1865,14 +2110,36 @@ import {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 12px;
-      padding-top: 8px;
-      border-top: 1px solid #f1f5f9;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      flex-shrink: 0;
     }
 
     .settings-right-actions {
       display: flex;
+      align-items: center;
       gap: 10px;
+      margin-left: auto;
+    }
+
+    @media (max-width: 768px) {
+      .rfp-docs-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: 170px 1fr;
+      }
+
+      .rfp-docs-sidebar {
+        border-right: none;
+        border-bottom: 1px solid #e2e8f0;
+        padding-right: 0;
+        padding-bottom: 10px;
+      }
+
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
     }
   `],
 })
@@ -1887,9 +2154,10 @@ export class RfpDetailComponent implements OnInit {
   selectedQuestion: RFPQuestion | null = null;
   selectedResponse: RFPResponse | null = null;
 
-  rfpDocuments: DocumentKnowledgeItem[] = [];
+  rfpDocuments: RfpSourceDocument[] = [];
+  isLoadingDocs = false;
   showViewRfpModal = false;
-  selectedPreviewDoc: DocumentKnowledgeItem | null = null;
+  selectedPreviewDoc: RfpSourceDocument | null = null;
   selectedPdfSafeUrl: SafeResourceUrl | null = null;
   pdfPreviewMode: 'embed' | 'text' = 'embed';
   previewBlocks: Array<{ page: number; heading: string; text: string }> = [];
@@ -1953,7 +2221,7 @@ export class RfpDetailComponent implements OnInit {
   }
 
   loadRfpDocuments(rfpId: number): void {
-    this.api.getKnowledgeDocuments(rfpId).subscribe({
+    this.api.getRfpSourceDocuments(rfpId).subscribe({
       next: (docs) => {
         this.rfpDocuments = docs || [];
       },
@@ -1966,9 +2234,11 @@ export class RfpDetailComponent implements OnInit {
   openViewRfpModal(): void {
     if (!this.rfp) return;
     this.showViewRfpModal = true;
-    this.api.getKnowledgeDocuments(this.rfp.RfpId).subscribe({
+    this.isLoadingDocs = true;
+    this.api.getRfpSourceDocuments(this.rfp.RfpId).subscribe({
       next: (docs) => {
         this.rfpDocuments = docs || [];
+        this.isLoadingDocs = false;
         if (this.rfpDocuments.length > 0) {
           this.selectPreviewDocument(this.rfpDocuments[0]);
         } else {
@@ -1977,20 +2247,23 @@ export class RfpDetailComponent implements OnInit {
           this.selectedPdfSafeUrl = null;
         }
       },
+      error: () => {
+        this.isLoadingDocs = false;
+      },
     });
   }
 
-  selectPreviewDocument(doc: DocumentKnowledgeItem): void {
+  selectPreviewDocument(doc: RfpSourceDocument): void {
     this.selectedPreviewDoc = doc;
     this.pdfPreviewMode = 'embed';
     this.previewBlocks = [];
     this.selectedPdfSafeUrl =
       doc.FileType.toLowerCase() === 'pdf'
-        ? this.sanitizer.bypassSecurityTrustResourceUrl(this.api.getDocumentFileUrl(doc.DocumentId, true))
+        ? this.sanitizer.bypassSecurityTrustResourceUrl(this.api.getRfpSourceFileUrl(doc.SourceDocId, true))
         : null;
 
     this.isLoadingPreview = true;
-    this.api.getDocumentPreview(doc.DocumentId).subscribe({
+    this.api.getRfpSourcePreview(doc.SourceDocId).subscribe({
       next: (res) => {
         this.previewBlocks = res.blocks || [];
         this.isLoadingPreview = false;

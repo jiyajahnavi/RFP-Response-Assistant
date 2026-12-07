@@ -1,5 +1,8 @@
 import logging
+from datetime import timedelta
 from typing import Any, Dict, Optional
+from urllib.parse import urlencode
+import httpx
 import jwt
 from fastapi import HTTPException, status
 from google.auth.transport import requests as google_requests
@@ -29,8 +32,143 @@ class AuthService:
         self.user_repo = user_repo
         self.settings = app_settings or get_settings()
 
-    def get_public_config(self) -> Dict[str, str]:
-        return {"google_client_id": self.settings.GOOGLE_CLIENT_ID or ""}
+    def get_public_config(self) -> Dict[str, Any]:
+        return {
+            "google_client_id": self.settings.GOOGLE_CLIENT_ID or "",
+            "google_oauth_enabled": bool(self.settings.GOOGLE_CLIENT_ID),
+        }
+
+    def _safe_frontend_origin(self, origin: Optional[str]) -> str:
+        allowed = [o.rstrip("/") for o in (self.settings.CORS_ORIGINS or [])]
+        if origin and origin.rstrip("/") in allowed:
+            return origin.rstrip("/")
+        return allowed[0] if allowed else "http://localhost:4200"
+
+    def get_google_authorize_url(self, frontend_origin: Optional[str] = None) -> Dict[str, str]:
+        client_id = (self.settings.GOOGLE_CLIENT_ID or "").strip()
+        if not client_id:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Google OAuth is not configured (missing GOOGLE_CLIENT_ID).",
+            )
+        redirect_uri = (
+            (self.settings.GOOGLE_REDIRECT_URI or "").strip()
+            or "http://localhost:8000/api/auth/google/callback"
+        )
+        safe_origin = self._safe_frontend_origin(frontend_origin)
+        state = create_access_token(
+            {"purpose": "google_oauth_state", "origin": safe_origin},
+            expires_delta=timedelta(minutes=10),
+        )
+        params = urlencode(
+            {
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "access_type": "offline",
+                "prompt": "select_account",
+                "state": state,
+            }
+        )
+        return {"authorization_url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"}
+
+    def handle_google_callback(
+        self,
+        code: Optional[str] = None,
+        state: Optional[str] = None,
+        error: Optional[str] = None,
+    ) -> str:
+        frontend_origin = self._safe_frontend_origin(None)
+        if state:
+            decoded_state = decode_access_token(state)
+            if isinstance(decoded_state, dict) and decoded_state.get("purpose") == "google_oauth_state":
+                frontend_origin = self._safe_frontend_origin(decoded_state.get("origin"))
+
+        if error or not code:
+            err_msg = error or "Authorization code was not returned by Google."
+            return f"{frontend_origin}/login#{urlencode({'oauth_error': err_msg})}"
+
+        client_id = (self.settings.GOOGLE_CLIENT_ID or "").strip()
+        client_secret = (self.settings.GOOGLE_CLIENT_SECRET or "").strip()
+        redirect_uri = (
+            (self.settings.GOOGLE_REDIRECT_URI or "").strip()
+            or "http://localhost:8000/api/auth/google/callback"
+        )
+        if not client_id or not client_secret:
+            return f"{frontend_origin}/login#{urlencode({'oauth_error': 'Google OAuth credentials are not configured on the server.'})}"
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                token_res = client.post(
+                    "https://oauth2.googleapis.com/token",
+                    data={
+                        "code": code,
+                        "client_id": client_id,
+                        "client_secret": client_secret,
+                        "redirect_uri": redirect_uri,
+                        "grant_type": "authorization_code",
+                    },
+                )
+                token_data = token_res.json()
+                if token_res.status_code >= 400:
+                    err_desc = token_data.get("error_description") or token_data.get("error") or "Token exchange failed"
+                    return f"{frontend_origin}/login#{urlencode({'oauth_error': err_desc})}"
+
+                raw_id_token = token_data.get("id_token")
+                access_tok = token_data.get("access_token")
+                email = None
+                name = None
+                picture = None
+
+                if raw_id_token:
+                    try:
+                        id_info = id_token.verify_oauth2_token(
+                            raw_id_token,
+                            google_requests.Request(),
+                            audience=client_id,
+                        )
+                        email = id_info.get("email")
+                        name = id_info.get("name")
+                        picture = id_info.get("picture")
+                    except Exception:
+                        claims = jwt.decode(raw_id_token, options={"verify_signature": False})
+                        email = claims.get("email")
+                        name = claims.get("name")
+                        picture = claims.get("picture")
+
+                if not email and access_tok:
+                    ui_res = client.get(
+                        "https://www.googleapis.com/oauth2/v3/userinfo",
+                        headers={"Authorization": f"Bearer {access_tok}"},
+                    )
+                    if ui_res.status_code == 200:
+                        ui_data = ui_res.json()
+                        email = ui_data.get("email")
+                        name = name or ui_data.get("name")
+                        picture = picture or ui_data.get("picture")
+
+            if not email:
+                return f"{frontend_origin}/login#{urlencode({'oauth_error': 'Could not read email address from Google account.'})}"
+
+            auth_payload = self.google_oauth_login(
+                GoogleOAuthRequest(
+                    credential=raw_id_token,
+                    email=email,
+                    display_name=name,
+                    avatar_url=picture,
+                )
+            )
+            frag = urlencode(
+                {
+                    "oauth_token": auth_payload["access_token"],
+                    "is_new_user": "true" if auth_payload["user"].get("is_new_user") else "false",
+                }
+            )
+            return f"{frontend_origin}/login#{frag}"
+        except Exception as exc:
+            logger.error("Google OAuth callback error: %s", exc, exc_info=True)
+            return f"{frontend_origin}/login#{urlencode({'oauth_error': 'Google sign-in failed. Please try again.'})}"
 
     @staticmethod
     def _serialize_user(user: ApplicationUser, is_new_user: Optional[bool] = None) -> Dict[str, Any]:

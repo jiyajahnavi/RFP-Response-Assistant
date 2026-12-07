@@ -479,22 +479,26 @@ def test_rfp_ingest_stores_viewable_document_and_settings_update(client: TestCli
     assert ingest_res.status_code == status.HTTP_201_CREATED
     assert ingest_res.json()["questions_extracted"] == 1
 
-    # Verify stored source document appears under /documents?rfp_id=...
-    docs_res = client.get("/api/v1/documents", params={"rfp_id": rfp.RfpId})
+    # Verify RFP source document is NOT stored in Company Knowledge Base (/documents)
+    kb_docs_res = client.get("/api/v1/documents")
+    assert kb_docs_res.status_code == 200
+    assert all(d["FileName"] != "client_rfp.xlsx" for d in kb_docs_res.json())
+
+    # Verify stored source document appears under /rfps/{id}/documents
+    docs_res = client.get(f"/api/v1/rfps/{rfp.RfpId}/documents")
     assert docs_res.status_code == 200
     docs = docs_res.json()
     assert len(docs) == 1
     assert docs[0]["FileName"] == "client_rfp.xlsx"
-    assert docs[0]["Status"] == "Stored"
-    doc_id = docs[0]["DocumentId"]
+    source_doc_id = docs[0]["SourceDocId"]
 
-    # Verify /documents/{id}/file streams original bytes
-    file_res = client.get(f"/api/v1/documents/{doc_id}/file")
+    # Verify /rfps/documents/{id}/file streams original bytes
+    file_res = client.get(f"/api/v1/rfps/documents/{source_doc_id}/file")
     assert file_res.status_code == 200
     assert file_res.content == xlsx_bytes
 
-    # Verify /documents/{id}/preview returns extracted sheet blocks
-    prev_res = client.get(f"/api/v1/documents/{doc_id}/preview")
+    # Verify /rfps/documents/{id}/preview returns extracted sheet blocks
+    prev_res = client.get(f"/api/v1/rfps/documents/{source_doc_id}/preview")
     assert prev_res.status_code == 200
     assert prev_res.json()["filename"] == "client_rfp.xlsx"
     assert len(prev_res.json()["blocks"]) >= 1

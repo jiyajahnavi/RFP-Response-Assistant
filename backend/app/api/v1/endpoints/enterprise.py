@@ -246,6 +246,11 @@ async def upload_knowledge_document(
     tenant_id: Optional[str] = Form(None),
     replace_if_exists: bool = Form(False),
 ):
+    if (department or "").strip().lower() == "rfp source document":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Client RFP PDFs should be uploaded inside an RFP project, not the Company Knowledge Base.",
+        )
     contents = await file.read()
     doc = doc_service.ingest_knowledge_document(
         filename=file.filename or "uploaded_doc.txt",

@@ -361,6 +361,15 @@ class AIService:
             for r in raw_results
         ]
 
+    @staticmethod
+    def _clean_retrieval_query(question_text: str) -> str:
+        """Strip noisy section numbers, bullets, and header labels before semantic vector lookup."""
+        q = re.sub(r"\s+", " ", question_text or "").strip()
+        q = re.sub(r"^(\d+(\.\d+)*[\.\)\:]?\s+)", "", q)
+        q = re.sub(r"^(?:.{0,140}?\b(?:clarification\s+questions?|questions?)\s*:\s*)+", "", q, flags=re.IGNORECASE)
+        q = re.sub(r"^[■•▪□●◆▸►\-\*]+\s*", "", q)
+        return q.strip() or question_text
+
     # -------------------------------------------------------------------------
     # 2. Evidence-Grounded AI Answer Drafting (ChromaDB + Gemini 2.5 Flash)
     # -------------------------------------------------------------------------
@@ -381,8 +390,9 @@ class AIService:
         - Blocks hallucinated answers and returns insufficient-evidence status when context is missing.
         """
         k = top_k or settings.RAG_DEFAULT_TOP_K
+        retrieval_query = self._clean_retrieval_query(question_text)
         evidence_items = self.search_all_knowledge(
-            query=question_text,
+            query=retrieval_query,
             category=category,
             rfp_id=rfp_id,
             top_k=k,
@@ -427,32 +437,40 @@ class AIService:
         context_str = "\n\n".join(evidence_context)
 
         system_prompt = (
-            "You are a Principal Enterprise RFP Response Architect. "
-            "Draft a professional, authoritative proposal response to the customer's question strictly grounded in the provided Evidence Sources. "
+            "You are a Principal Enterprise Solutions Architect writing the official vendor response to an RFP requirement. "
+            "Draft a crisp, buyer-ready, authoritative proposal answer strictly grounded in the provided Evidence Sources. "
             "RULES:\n"
-            "1. Use ONLY facts, metrics, certifications, and capabilities explicitly present in the provided Evidence Sources.\n"
-            "2. Do NOT fabricate credentials, uptime guarantees, certifications, or timelines not stated in the evidence.\n"
-            "3. Cite supporting documents inline (e.g., [DocumentName, p. X]).\n"
-            "4. If the provided Evidence Sources do NOT actually answer the core question, set evidence_status to 'Unsupported', "
+            "1. Speak directly in first-person plural as the vendor ('We', 'Our proposed solution', 'Our platform'). "
+            "NEVER say 'Regarding the clarification question...', 'identified within the system architecture', or 'the provided document states'.\n"
+            "2. Answer the core question directly in the first sentence (Bottom Line Up Front). "
+            "If the question asks 'A, B, or both?', lead immediately with which option(s) our architecture supports and how.\n"
+            "3. Use ONLY capabilities, roles, modules, certifications, and facts explicitly present in the Evidence Sources. "
+            "Do NOT fabricate metrics, uptime guarantees, pricing, or certifications.\n"
+            "4. Keep 'draft_text' clean, polished, and free of repetitive bracketed filename tags (like [Doc.docx, p. 3]); "
+            "structured citations and page numbers are recorded separately in the evidence panel.\n"
+            "5. Where client-specific policy or configuration must be confirmed (for example, enabling self-service vs. internal-only permissions), "
+            "state clearly what we support out-of-the-box and note the exact item to confirm during discovery inside both the closing sentence and 'missing_information'.\n"
+            "6. If the Evidence Sources do NOT address the core question at all, set evidence_status to 'Unsupported', "
             "state that sufficient evidence is unavailable, and list what is missing.\n"
             "You must return your output formatted as valid JSON adhering to this schema:\n"
             "{\n"
-            '  "draft_text": "The complete, polished enterprise proposal answer grounded in citations",\n'
+            '  "draft_text": "Polished, buyer-ready first-person proposal answer without repetitive inline [filename] clutter",\n'
             '  "evidence_status": "Fully Supported" | "Partially Supported" | "Unsupported" | "Requires Human Review",\n'
             '  "confidence_score": 0.85,\n'
-            '  "why_this_answer": "Concise explanation of how retrieved evidence was combined to address the requirement",\n'
+            '  "why_this_answer": "Concise explanation of how retrieved evidence chunks were synthesized to address the question",\n'
             '  "unsupported_claims": ["List of any client demands in the question that our evidence did not cover"],\n'
-            '  "missing_information": ["List of specific data points or metrics the user should verify manually"]\n'
+            '  "missing_information": ["Specific client policies, metrics, or scope items requiring confirmation"]\n'
             "}"
         )
 
         user_content = (
-            f"Question: {question_text}\n"
+            f"Question: {retrieval_query}\n"
+            f"Original Section Context: {question_text}\n"
             f"Category: {category or 'General'}\n"
             f"Project Context Notes: {context_notes or 'None'}\n\n"
             f"=== VERIFIED EVIDENCE SOURCES ===\n"
             f"{context_str}\n\n"
-            "Synthesize the grounded answer and JSON analysis:"
+            "Synthesize the buyer-ready, grounded proposal answer and JSON analysis:"
         )
 
         insufficient = False

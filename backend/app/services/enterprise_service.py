@@ -274,27 +274,51 @@ class DocumentKnowledgeService:
 
             doc_obj = docx.Document(io.BytesIO(file_bytes))
             current_page = 1
-            page_lines: List[str] = []
+            current_section = "Document Content"
+            section_lines: List[str] = []
+
+            def _flush_docx_block() -> None:
+                nonlocal section_lines
+                if section_lines:
+                    text_blocks.append(
+                        {
+                            "page": current_page,
+                            "text": "\n".join(section_lines),
+                            "heading": current_section if current_section != "Document Content" or current_page == 1 else f"Document Page {current_page}",
+                        }
+                    )
+                    section_lines = []
 
             for p in doc_obj.paragraphs:
-                # Detect explicit page breaks in paragraph XML runs
                 has_page_break = any(
                     "w:br" in run._element.xml and 'type="page"' in run._element.xml
                     for run in p.runs
                 )
-                if p.text.strip():
-                    page_lines.append(p.text.strip())
-                if has_page_break and page_lines:
-                    text_blocks.append(
-                        {"page": current_page, "text": "\n".join(page_lines), "heading": f"Document Page {current_page}"}
+                txt = p.text.strip()
+                style_name = (p.style.name or "").lower() if p.style else ""
+                is_heading = bool(
+                    txt
+                    and len(txt) <= 110
+                    and (
+                        style_name.startswith("heading")
+                        or re.match(r"^(\d+(\.\d+)*\.?|appendix\s+[a-z0-9]+)\s+[A-Za-z]", txt, re.IGNORECASE)
                     )
-                    current_page += 1
-                    page_lines = []
-
-            if page_lines:
-                text_blocks.append(
-                    {"page": current_page, "text": "\n".join(page_lines), "heading": f"Document Page {current_page}" if current_page > 1 else "Document Content"}
                 )
+
+                if is_heading and section_lines:
+                    _flush_docx_block()
+                    current_section = txt
+                    section_lines.append(txt)
+                elif txt:
+                    if is_heading:
+                        current_section = txt
+                    section_lines.append(txt)
+
+                if has_page_break:
+                    _flush_docx_block()
+                    current_page += 1
+
+            _flush_docx_block()
 
             # Extract structured table rows so DOCX tables are searchable too
             table_lines: List[str] = []
@@ -388,10 +412,18 @@ class DocumentKnowledgeService:
                         )
                         chunk_idx += 1
 
-                    # Carry trailing overlap text into the next chunk
+                    # Carry trailing whole-word overlap text into the next chunk
                     overlap_parts: List[str] = []
                     if overlap_chars > 0 and buffer_parts:
-                        tail = " ".join(buffer_parts)[-overlap_chars:].strip()
+                        joined_tail = " ".join(buffer_parts)
+                        if len(joined_tail) <= overlap_chars:
+                            tail = joined_tail.strip()
+                        else:
+                            sliced = joined_tail[-overlap_chars:]
+                            # Drop any partial leading word unless slice began on a space boundary
+                            if not joined_tail[-overlap_chars - 1 : -overlap_chars].isspace():
+                                sliced = re.sub(r"^\S+\s+", "", sliced)
+                            tail = sliced.strip()
                         if tail:
                             overlap_parts.append(tail)
 
