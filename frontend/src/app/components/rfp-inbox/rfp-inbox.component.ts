@@ -274,7 +274,7 @@ interface InboxItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -328,9 +328,9 @@ interface InboxItem {
       font-weight: 600;
     }
 
-    .color-blue { color: #2563eb; }
+    .color-blue { color: #4f46e5; }
     .color-amber { color: #d97706; }
-    .color-red { color: #dc2626; }
+    .color-red { color: #d97706; }
 
     /* Dropzone */
     .upload-dropzone {
@@ -346,8 +346,8 @@ interface InboxItem {
     }
 
     .upload-dropzone:hover, .upload-dropzone.drag-over {
-      border-color: #2563eb;
-      background: #f8faff;
+      border-color: #4f46e5;
+      background: #faf8ff;
     }
 
     .upload-icon-circle {
@@ -355,7 +355,7 @@ interface InboxItem {
       height: 56px;
       border-radius: 50%;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -385,11 +385,11 @@ interface InboxItem {
     .upload-chip {
       font-size: 0.725rem;
       font-weight: 600;
-      color: #0284c7;
-      background: #f0f9ff;
+      color: #4f46e5;
+      background: #faf8ff;
       padding: 4px 10px;
       border-radius: 9999px;
-      border: 1px solid #bae6fd;
+      border: 1px solid #bfdbfe;
     }
 
     .extraction-banner {
@@ -408,8 +408,8 @@ interface InboxItem {
     .extraction-spinner {
       width: 18px;
       height: 18px;
-      border: 2px solid #93c5fd;
-      border-top-color: #1d4ed8;
+      border: 2px solid #c4b5fd;
+      border-top-color: #4338ca;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -535,9 +535,9 @@ interface InboxItem {
       border-radius: 4px;
     }
 
-    .file-badge.pdf { background: #fee2e2; color: #b91c1c; }
-    .file-badge.docx { background: #dbeafe; color: #1d4ed8; }
-    .file-badge.xlsx { background: #dcfce7; color: #15803d; }
+    .file-badge.pdf { background: #fee2e2; color: #dc2626; }
+    .file-badge.docx { background: #dbeafe; color: #4338ca; }
+    .file-badge.xlsx { background: #dbeafe; color: #4338ca; }
 
     .tender-name {
       font-weight: 700;
@@ -569,8 +569,8 @@ interface InboxItem {
     }
 
     .clause-pill.mandatory {
-      background: #fef3c7;
-      color: #b45309;
+      background: #fee2e2;
+      color: #dc2626;
     }
 
     .score-bar-wrapper {
@@ -589,13 +589,13 @@ interface InboxItem {
 
     .score-fill {
       height: 100%;
-      background: #10b981;
+      background: #4f46e5;
     }
 
     .score-text {
       font-size: 0.725rem;
       font-weight: 700;
-      color: #059669;
+      color: #4338ca;
     }
 
     .status-pill {
@@ -606,9 +606,9 @@ interface InboxItem {
       font-weight: 700;
     }
 
-    .status-ready { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-    .status-extracting { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .status-review { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .status-ready { background: #eff6ff; color: #4338ca; border: 1px solid #bfdbfe; }
+    .status-extracting { background: #fee2e2; color: #dc2626; border: 1px solid #fde68a; }
+    .status-review { background: #fef2f2; color: #d97706; border: 1px solid #fecaca; }
 
     .btn-action {
       padding: 6px 12px;
@@ -621,12 +621,12 @@ interface InboxItem {
     }
 
     .btn-action.primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
 
     .btn-action.primary:hover {
-      background: #1d4ed8;
+      background: #4338ca;
     }
 
     .btn-action.secondary {
@@ -658,7 +658,7 @@ interface InboxItem {
     .drawer-pre {
       font-size: 0.7rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -723,9 +723,9 @@ interface InboxItem {
     }
 
     .eligibility-status-box.Verified {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-      color: #166534;
+      background: #faf8ff;
+      border-color: #bfdbfe;
+      color: #1e40af;
     }
 
     .eligibility-status-box p {
@@ -756,12 +756,12 @@ interface InboxItem {
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
 
     .btn-enterprise-primary:hover {
-      background: #1d4ed8;
+      background: #4338ca;
     }
 
     .btn-enterprise-secondary {

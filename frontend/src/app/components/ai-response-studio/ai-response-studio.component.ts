@@ -243,7 +243,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 2px;
     }
 
@@ -377,7 +377,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .q-seq {
       font-size: 0.7rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
     }
 
     .q-status-badge {
@@ -387,8 +387,8 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       border-radius: 4px;
     }
 
-    .status-approved { background: #dcfce7; color: #15803d; }
-    .status-draft { background: #fef3c7; color: #b45309; }
+    .status-approved { background: #dbeafe; color: #4338ca; }
+    .status-draft { background: #fee2e2; color: #dc2626; }
     .status-empty { background: #f1f5f9; color: #64748b; }
 
     .q-nav-text {
@@ -426,7 +426,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       font-size: 0.725rem;
       font-weight: 800;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 4px 8px;
       border-radius: 6px;
       margin-right: 8px;
@@ -499,7 +499,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
 
     .draft-status-pill {
       font-weight: 700;
-      color: #2563eb;
+      color: #4f46e5;
       background: #eff6ff;
       padding: 3px 8px;
       border-radius: 4px;
@@ -536,7 +536,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     }
 
     .studio-textarea:focus {
-      border-color: #3b82f6;
+      border-color: #8b5cf6;
     }
 
     .editor-footer {
@@ -566,8 +566,8 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       border-radius: 9999px;
     }
 
-    .conf-high { background: #ecfdf5; color: #059669; }
-    .conf-med { background: #fef3c7; color: #b45309; }
+    .conf-high { background: #eff6ff; color: #4338ca; }
+    .conf-med { background: #fee2e2; color: #dc2626; }
 
     .evidence-body {
       flex: 1;
@@ -635,13 +635,13 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
 
     .bar-fill {
       height: 100%;
-      background: #10b981;
+      background: #4f46e5;
     }
 
     .audit-suggestions {
       margin-top: 10px;
       font-size: 0.725rem;
-      color: #b45309;
+      color: #dc2626;
     }
 
     .audit-suggestions h5 {
@@ -678,14 +678,14 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       font-size: 0.65rem;
       font-weight: 700;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 2px 6px;
       border-radius: 4px;
     }
 
     .src-score {
       font-weight: 700;
-      color: #059669;
+      color: #4338ca;
     }
 
     .src-title {
@@ -722,12 +722,12 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
 
     .btn-enterprise-primary:hover {
-      background: #1d4ed8;
+      background: #4338ca;
     }
 
     .btn-enterprise-secondary {

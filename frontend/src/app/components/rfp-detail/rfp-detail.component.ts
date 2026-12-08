@@ -774,7 +774,7 @@ import {
       padding: 3px 10px;
       border-radius: var(--radius-full);
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       font-family: var(--font-mono);
       border: 1px solid #bfdbfe;
       font-weight: 700;
@@ -829,9 +829,9 @@ import {
     }
 
     .approval-progress-banner.all-approved {
-      background: #ecfdf5;
-      border-color: #a7f3d0;
-      color: #065f46;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e3a8a;
     }
 
     .progress-text {
@@ -878,8 +878,8 @@ import {
 
     .tab-btn.active {
       color: #ffffff;
-      background: #2563eb;
-      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
+      background: #4f46e5;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
     .tab-count {
@@ -895,7 +895,7 @@ import {
       padding: 1px 6px;
       border-radius: var(--radius-full);
       background: #ffffff;
-      color: #2563eb;
+      color: #4f46e5;
       font-weight: 800;
     }
 
@@ -935,7 +935,7 @@ import {
       padding: 2px 8px;
       border-radius: 999px;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       border: 1px solid #bfdbfe;
     }
 
@@ -995,9 +995,9 @@ import {
 
     .question-card.active-question {
       background: #eff6ff;
-      border-color: #93c5fd;
-      border-top: 4px solid #2563eb;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+      border-color: #c4b5fd;
+      border-top: 4px solid #4f46e5;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
     }
 
     .q-top {
@@ -1010,7 +1010,7 @@ import {
     .q-seq {
       font-size: 0.72rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       background: #dbeafe;
       padding: 1px 6px;
       border-radius: 4px;
@@ -1035,10 +1035,10 @@ import {
       letter-spacing: 0.02em;
     }
 
-    .pill-approved { background: #dcfce7; color: #15803d; }
-    .pill-review { background: #dbeafe; color: #1d4ed8; }
-    .pill-draft { background: #fef3c7; color: #b45309; }
-    .pill-rejected { background: #fee2e2; color: #b91c1c; }
+    .pill-approved { background: #dbeafe; color: #4338ca; }
+    .pill-review { background: #dbeafe; color: #4338ca; }
+    .pill-draft { background: #fee2e2; color: #dc2626; }
+    .pill-rejected { background: #fee2e2; color: #dc2626; }
     .pill-pending { background: #e2e8f0; color: #475569; }
 
     .q-text {
@@ -1072,7 +1072,7 @@ import {
       flex: 1;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      border-left: 4px solid #2563eb;
+      border-left: 4px solid #4f46e5;
       border-radius: var(--radius-md);
       padding: 12px 14px;
     }
@@ -1090,7 +1090,7 @@ import {
     }
 
     .seq-chip {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
       padding: 2px 8px;
       border-radius: 999px;
@@ -1108,9 +1108,9 @@ import {
     .generating-banner {
       padding: 10px 14px;
       border-radius: var(--radius-md);
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #3730a3;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
       font-size: 0.8rem;
       font-weight: 600;
     }
@@ -1236,7 +1236,7 @@ import {
     .qs-score {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #2563eb;
+      color: #4f46e5;
     }
 
     .qs-metrics {
@@ -1257,17 +1257,17 @@ import {
     .unsupported-alert {
       padding: 10px 12px;
       border-radius: var(--radius-md);
-      background: #fffbeb;
+      background: #fef2f2;
       border: 1px solid #fde68a;
       font-size: 0.75rem;
-      color: #78350f;
+      color: #1e3a8a;
       line-height: 1.4;
     }
 
     .alert-title {
       font-weight: 700;
       margin-bottom: 4px;
-      color: #92400e;
+      color: #991b1b;
     }
 
     .sources-container {
@@ -1413,7 +1413,7 @@ import {
       font-family: var(--font-mono);
       font-size: 0.725rem;
       font-weight: 700;
-      color: #1d4ed8;
+      color: #4338ca;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       padding: 3px 8px;
@@ -1673,7 +1673,6 @@ import {
       right: 0;
       bottom: 0;
       background: rgba(15, 23, 42, 0.58);
-      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1781,7 +1780,7 @@ import {
       border-radius: 18px;
       padding: 24px;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
       max-height: 90vh;
       overflow: hidden;
       display: flex;
@@ -1821,7 +1820,7 @@ import {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -1904,8 +1903,8 @@ import {
 
     .rfp-doc-item.active {
       background: #eff6ff;
-      border-color: #2563eb;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+      border-color: #4f46e5;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.12);
     }
 
     .rfp-doc-name {
@@ -1929,7 +1928,7 @@ import {
 
     .type-pill {
       background: #dbeafe;
-      color: #1d4ed8;
+      color: #4338ca;
       font-weight: 800;
       padding: 2px 6px;
       border-radius: 4px;
@@ -2018,7 +2017,7 @@ import {
     .block-heading {
       font-size: 0.74rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 6px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -2093,7 +2092,7 @@ import {
     }
 
     .req-star {
-      color: #dc2626;
+      color: #d97706;
     }
 
     .settings-error {
@@ -2101,7 +2100,7 @@ import {
       border: 1px solid #fecaca;
       border-radius: 8px;
       padding: 10px 12px;
-      color: #dc2626;
+      color: #d97706;
       font-size: 0.8rem;
       font-weight: 600;
     }

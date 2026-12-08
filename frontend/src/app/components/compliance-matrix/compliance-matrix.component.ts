@@ -187,7 +187,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -239,14 +239,15 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     }
 
     .kpi-compliance-score {
-      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
-      color: #ffffff;
-      border-radius: 14px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
       padding: 16px 20px;
       display: flex;
       align-items: center;
-      gap: 18px;
-      box-shadow: 0 4px 14px rgba(30, 58, 138, 0.2);
+      gap: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .score-circle {
@@ -254,11 +255,12 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.15);
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #4338ca;
       flex-shrink: 0;
     }
 
@@ -275,22 +277,23 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     }
 
     .score-detail h3 {
-      font-size: 0.95rem;
-      font-weight: 800;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #0f172a;
       margin: 0 0 4px 0;
     }
 
     .score-detail p {
-      font-size: 0.725rem;
+      font-size: 0.74rem;
       margin: 0;
-      opacity: 0.85;
+      color: #64748b;
       line-height: 1.35;
     }
 
     .kpi-mini-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border-radius: 8px;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -309,10 +312,10 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-weight: 600;
     }
 
-    .color-green { color: #059669; }
-    .color-blue { color: #2563eb; }
+    .color-green { color: #4338ca; }
+    .color-blue { color: #4f46e5; }
     .color-amber { color: #d97706; }
-    .color-red { color: #dc2626; }
+    .color-red { color: #d97706; }
 
     /* Controls */
     .matrix-controls {
@@ -487,7 +490,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
 
     .req-id {
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       font-size: 0.75rem;
     }
 
@@ -511,11 +514,11 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       border-radius: 4px;
     }
 
-    .type-badge.mandatory { background: #fee2e2; color: #b91c1c; }
-    .type-badge.technical { background: #dbeafe; color: #1d4ed8; }
-    .type-badge.commercial { background: #dcfce7; color: #15803d; }
-    .type-badge.legal { background: #fef3c7; color: #b45309; }
-    .type-badge.eligibility { background: #f3e8ff; color: #7e22ce; }
+    .type-badge.mandatory { background: #fee2e2; color: #dc2626; }
+    .type-badge.technical { background: #dbeafe; color: #4338ca; }
+    .type-badge.commercial { background: #dbeafe; color: #4338ca; }
+    .type-badge.legal { background: #fee2e2; color: #dc2626; }
+    .type-badge.eligibility { background: #fee2e2; color: #d97706; }
 
     .response-pill {
       font-size: 0.725rem;
@@ -543,9 +546,9 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     }
 
     .status-compliant { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-    .status-partial { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .status-partial { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
     .status-noncompliant { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-    .status-review { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .status-review { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
 
     .btn-verify {
       background: transparent;

@@ -204,7 +204,7 @@ interface ProposalProjectItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -258,9 +258,9 @@ interface ProposalProjectItem {
       font-weight: 600;
     }
 
-    .color-blue { color: #2563eb; }
+    .color-blue { color: #4f46e5; }
     .color-amber { color: #d97706; }
-    .color-green { color: #059669; }
+    .color-green { color: #4338ca; }
 
     .projects-controls {
       display: flex;
@@ -335,8 +335,8 @@ interface ProposalProjectItem {
     }
 
     .project-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
+      border-color: #8b5cf6;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.08);
       transform: translateY(-2px);
     }
 
@@ -351,7 +351,7 @@ interface ProposalProjectItem {
       font-size: 0.725rem;
       font-weight: 800;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 3px 8px;
       border-radius: 6px;
       letter-spacing: 0.04em;
@@ -364,9 +364,9 @@ interface ProposalProjectItem {
       border-radius: 9999px;
     }
 
-    .status-progress { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
-    .status-review { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .status-submitted { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+    .status-progress { background: #eff6ff; color: #4f46e5; border: 1px solid #bfdbfe; }
+    .status-review { background: #fee2e2; color: #dc2626; border: 1px solid #fde68a; }
+    .status-submitted { background: #eff6ff; color: #4338ca; border: 1px solid #bfdbfe; }
     .status-draft { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     .project-title {
@@ -418,8 +418,8 @@ interface ProposalProjectItem {
       transition: width 0.3s ease;
     }
 
-    .fill-green { background: #10b981; }
-    .fill-blue { background: #2563eb; }
+    .fill-green { background: #4f46e5; }
+    .fill-blue { background: #4f46e5; }
     .fill-amber { background: #f59e0b; }
 
     .workspace-chips {
@@ -439,7 +439,7 @@ interface ProposalProjectItem {
     }
 
     .chip-item.highlight strong {
-      color: #2563eb;
+      color: #4f46e5;
     }
 
     .card-footer {
@@ -457,24 +457,24 @@ interface ProposalProjectItem {
       gap: 6px;
       font-size: 0.725rem;
       font-weight: 700;
-      color: #dc2626;
+      color: #d97706;
     }
 
     .risk-flags.zero {
-      color: #059669;
+      color: #4338ca;
     }
 
     .risk-bullet {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #dc2626;
+      background: #d97706;
     }
 
     .btn-enter-workspace {
       font-size: 0.775rem;
       font-weight: 700;
-      color: #2563eb;
+      color: #4f46e5;
       text-decoration: none;
     }
 
@@ -490,7 +490,6 @@ interface ProposalProjectItem {
       right: 0;
       bottom: 0;
       background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(4px);
       z-index: 100;
       display: flex;
       align-items: center;
@@ -557,7 +556,7 @@ interface ProposalProjectItem {
     }
 
     .form-group input:focus, .form-group textarea:focus {
-      border-color: #2563eb;
+      border-color: #4f46e5;
     }
 
     .modal-footer {
@@ -583,7 +582,7 @@ interface ProposalProjectItem {
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
 

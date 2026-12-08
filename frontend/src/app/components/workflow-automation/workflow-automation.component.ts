@@ -150,7 +150,7 @@ import { FormsModule } from '@angular/forms';
           <div class="form-item">
             <label>Default Enterprise Document Template</label>
             <select [(ngModel)]="exportConfig.template">
-              <option value="modern_blue">Apex Enterprise Modern (Navy & Slate)</option>
+              <option value="modern_blue">Zentriq Enterprise Modern (Navy &amp; Slate)</option>
               <option value="minimalist">Minimalist Swiss Black & White</option>
               <option value="gov_contract">Federal & Defense Standard SOW Format</option>
             </select>
@@ -185,7 +185,7 @@ import { FormsModule } from '@angular/forms';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -204,9 +204,9 @@ import { FormsModule } from '@angular/forms';
     }
 
     .save-banner {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #059669;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #4338ca;
       padding: 10px 16px;
       border-radius: 8px;
       font-size: 0.825rem;
@@ -241,7 +241,7 @@ import { FormsModule } from '@angular/forms';
       font-size: 0.725rem;
       font-weight: 800;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 3px 8px;
       border-radius: 6px;
     }
@@ -296,7 +296,7 @@ import { FormsModule } from '@angular/forms';
     .range-val {
       font-size: 0.85rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       width: 44px;
     }
 
@@ -366,7 +366,7 @@ import { FormsModule } from '@angular/forms';
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
   `],

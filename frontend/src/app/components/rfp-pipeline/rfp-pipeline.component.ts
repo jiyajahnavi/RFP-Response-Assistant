@@ -199,7 +199,7 @@ interface ProposalDeal {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -285,10 +285,10 @@ interface ProposalDeal {
       color: #64748b;
     }
 
-    .color-blue { color: #2563eb; }
-    .color-green { color: #059669; }
-    .color-purple { color: #7c3aed; }
-    .color-red { color: #dc2626; }
+    .color-blue { color: #4f46e5; }
+    .color-green { color: #4338ca; }
+    .color-purple { color: #4f46e5; }
+    .color-red { color: #d97706; }
 
     /* Kanban */
     .kanban-container {
@@ -363,8 +363,8 @@ interface ProposalDeal {
     }
 
     .deal-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+      border-color: #8b5cf6;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08);
       transform: translateY(-1px);
     }
 
@@ -378,7 +378,7 @@ interface ProposalDeal {
     .deal-id {
       font-size: 0.65rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       background: #eff6ff;
       padding: 2px 6px;
       border-radius: 4px;
@@ -387,7 +387,7 @@ interface ProposalDeal {
     .deal-value {
       font-size: 0.775rem;
       font-weight: 800;
-      color: #059669;
+      color: #4338ca;
     }
 
     .deal-title {
@@ -416,7 +416,7 @@ interface ProposalDeal {
     }
 
     .sla-danger {
-      color: #dc2626;
+      color: #d97706;
       font-weight: 700;
     }
 
@@ -442,9 +442,9 @@ interface ProposalDeal {
       font-weight: 700;
       padding: 3px 6px;
       border-radius: 4px;
-      background: #ecfdf5;
-      color: #059669;
-      border: 1px solid #a7f3d0;
+      background: #eff6ff;
+      color: #4338ca;
+      border: 1px solid #bfdbfe;
       cursor: pointer;
     }
 
@@ -508,13 +508,13 @@ interface ProposalDeal {
       width: 50px;
       height: 6px;
       border-radius: 999px;
-      background: #2563eb;
+      background: #4f46e5;
     }
 
     .btn-enter {
       font-size: 0.75rem;
       font-weight: 700;
-      color: #2563eb;
+      color: #4f46e5;
       text-decoration: none;
     }
 
@@ -531,7 +531,7 @@ interface ProposalDeal {
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
   `],
@@ -544,11 +544,11 @@ export class RfpPipelineComponent implements OnInit {
 
   stages: PipelineStage[] = [
     { id: 'intake', name: '1. Received & Shredded', color: '#94a3b8', order: 1 },
-    { id: 'drafting', name: '2. AI & Author Drafting', color: '#3b82f6', order: 2 },
+    { id: 'drafting', name: '2. AI & Author Drafting', color: '#8b5cf6', order: 2 },
     { id: 'review', name: '3. Multi-Lead Review', color: '#f59e0b', order: 3 },
     { id: 'approved', name: '4. Executive Approved', color: '#8b5cf6', order: 4 },
-    { id: 'submitted', name: '5. Client Submission', color: '#06b6d4', order: 5 },
-    { id: 'won_lost', name: '6. Won / Awarded', color: '#10b981', order: 6 },
+    { id: 'submitted', name: '5. Client Submission', color: '#8b5cf6', order: 5 },
+    { id: 'won_lost', name: '6. Won / Awarded', color: '#4f46e5', order: 6 },
   ];
 
   ngOnInit() {

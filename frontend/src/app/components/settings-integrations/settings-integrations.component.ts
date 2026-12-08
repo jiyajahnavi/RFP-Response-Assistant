@@ -218,7 +218,7 @@ interface IntegrationItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -330,8 +330,8 @@ interface IntegrationItem {
 
     .form-group input:focus,
     .form-group select:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
     }
 
     .form-group input.readonly-input {
@@ -400,13 +400,13 @@ interface IntegrationItem {
     }
 
     .btn-int-status.connected {
-      background: #ecfdf5;
-      color: #059669;
-      border-color: #a7f3d0;
+      background: #eff6ff;
+      color: #4338ca;
+      border-color: #bfdbfe;
     }
 
     .btn-int-status.connected:hover {
-      background: #d1fae5;
+      background: #dbeafe;
     }
 
     .btn-int-status.connect {
@@ -416,8 +416,8 @@ interface IntegrationItem {
     }
 
     .btn-int-status.connect:hover {
-      border-color: #2563eb;
-      color: #2563eb;
+      border-color: #4f46e5;
+      color: #4f46e5;
       background: #eff6ff;
     }
 
@@ -495,7 +495,7 @@ interface IntegrationItem {
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background: #2563eb;
+      background: #4f46e5;
     }
 
     .toggle-switch input:checked + .toggle-slider::before {
@@ -516,14 +516,13 @@ interface IntegrationItem {
     }
 
     .btn-enterprise-primary {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      background: #4338ca;
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      border: 1px solid #3730a3;
     }
 
     .btn-enterprise-primary:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      transform: translateY(-1px);
+      background: #3730a3;
     }
 
     @media (max-width: 960px) {
@@ -565,23 +564,23 @@ export class SettingsIntegrationsComponent implements OnInit {
       description: 'Auto-sync incoming tenders from Shared Drives',
       connected: true,
       iconBg: '#eff6ff',
-      iconStroke: '#2563eb',
+      iconStroke: '#4f46e5',
     },
     {
       id: 'sharepoint',
       name: 'Microsoft SharePoint / OneDrive',
       description: 'Enterprise policy & security document indexing',
       connected: false,
-      iconBg: '#f0f9ff',
-      iconStroke: '#0284c7',
+      iconBg: '#faf8ff',
+      iconStroke: '#4f46e5',
     },
     {
       id: 'slack',
       name: 'Slack & Microsoft Teams Notifications',
       description: 'Broadcast SLA alerts & approval review requests',
       connected: true,
-      iconBg: '#faf5ff',
-      iconStroke: '#7c3aed',
+      iconBg: '#fef2f2',
+      iconStroke: '#4f46e5',
     },
   ];
 

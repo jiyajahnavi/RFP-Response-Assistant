@@ -132,19 +132,16 @@ class ChromaVectorStore:
     def _get_client(self) -> Any:
         if self._client is not None:
             return self._client
+
         with self._lock:
             if self._client is None:
-                persist_path = Path(self.persist_directory).resolve()
-                persist_path.mkdir(parents=True, exist_ok=True)
-                chroma_settings = ChromaSettings(
-                    anonymized_telemetry=settings.CHROMA_ANONYMIZED_TELEMETRY,
-                    allow_reset=True,
+                self._client = chromadb.HttpClient(
+                    host=os.getenv("CHROMA_HOST", "chromadb"),
+                    port=int(os.getenv("CHROMA_PORT", "8000")),
                 )
-                self._client = chromadb.PersistentClient(
-                    path=str(persist_path),
-                    settings=chroma_settings,
-                )
-                logger.info("Initialized persistent ChromaDB client at %s", persist_path)
+
+                logger.info("Connected to ChromaDB server.")
+
         return self._client
 
     @property

@@ -278,7 +278,7 @@ import {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -362,10 +362,10 @@ import {
       color: #64748b;
     }
 
-    .color-blue { color: #2563eb; }
-    .color-green { color: #059669; }
+    .color-blue { color: #4f46e5; }
+    .color-green { color: #4338ca; }
     .color-amber { color: #d97706; }
-    .color-emerald { color: #10b981; }
+    .color-emerald { color: #4f46e5; }
 
     /* Tabs */
     .kb-view-tabs {
@@ -387,8 +387,8 @@ import {
     }
 
     .tab-btn.active {
-      color: #2563eb;
-      border-bottom-color: #2563eb;
+      color: #4f46e5;
+      border-bottom-color: #4f46e5;
     }
 
     /* Toolbar */
@@ -470,7 +470,7 @@ import {
       font-size: 0.675rem;
       font-weight: 800;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 3px 8px;
       border-radius: 4px;
     }
@@ -560,7 +560,7 @@ import {
       padding: 3px 6px;
       border-radius: 4px;
       background: #fee2e2;
-      color: #b91c1c;
+      color: #dc2626;
     }
 
     .doc-status-indexed {
@@ -574,7 +574,6 @@ import {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(4px);
       z-index: 100;
       display: flex;
       align-items: center;
@@ -660,7 +659,7 @@ import {
     }
 
     .btn-enterprise-primary {
-      background: #2563eb;
+      background: #4f46e5;
       color: #ffffff;
     }
 
@@ -752,7 +751,7 @@ import {
     }
 
     .chunk-score {
-      color: #059669;
+      color: #4338ca;
       font-weight: 700;
     }
 
@@ -770,7 +769,7 @@ import {
     }
 
     .doc-status-failed {
-      color: #dc2626;
+      color: #d97706;
     }
 
     .doc-actions-cell {
@@ -791,7 +790,7 @@ import {
 
     .btn-doc-delete {
       border-color: #fecaca;
-      color: #b91c1c;
+      color: #dc2626;
     }
   `],
 })

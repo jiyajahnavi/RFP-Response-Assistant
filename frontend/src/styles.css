@@ -1,58 +1,58 @@
 /* ==========================================================================
-   RFP RESPONSE ASSISTANT — MODERN EXECUTIVE BLUE & DARK SLATE DESIGN SYSTEM
-   Palette: Deep Midnight Navy Sidebar & Deep Ocean Backdrop, Crisp White Card Surfaces,
-   Electric Royal Blue & Indigo Accents, Refined Status Badges, Ultra-Clean Enterprise Typography
+   ZENTRIQ — ENTERPRISE SAAS DESIGN SYSTEM
+   Restrained neutral surface palette, crisp 1px borders, tabular numbers,
+   consistent 6px/8px geometry, zero glow or decorative gradients.
    ========================================================================== */
 
 :root {
-  /* Core Palette */
-  --bg-primary: #f0f4f9;
+  /* Core Surfaces */
+  --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #f8fafc;
+  --bg-tertiary: #f1f5f9;
   --bg-elevated: #ffffff;
   --bg-surface: #e2e8f0;
 
-  /* Sidebar Deep Navy Gradient */
-  --sidebar-bg-from: #0d1527;
-  --sidebar-bg-to: #18233c;
-  --sidebar-active-nav: #2563eb;
+  /* Sidebar Deep Slate */
+  --sidebar-bg-from: #0f172a;
+  --sidebar-bg-to: #0f172a;
+  --sidebar-active-nav: #1e293b;
   --sidebar-nav-text: #94a3b8;
-  --sidebar-nav-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-nav-hover: rgba(255, 255, 255, 0.06);
 
-  /* Card Surfaces & Clean Borders */
+  /* Card Surfaces & Hairline Borders */
   --glass-bg: #ffffff;
   --glass-bg-hover: #ffffff;
   --glass-border: #e2e8f0;
   --glass-border-hover: #cbd5e1;
-  --glass-border-focus: #3b82f6;
-  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  --glass-shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --glass-border-focus: #4338ca;
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --glass-shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.06);
   --glass-blur: none;
 
-  /* Vibrant Accents */
-  --primary-blue: #2563eb;
-  --primary-blue-hover: #1d4ed8;
-  --primary-blue-light: #eff6ff;
-  --primary-blue-border: #bfdbfe;
+  /* Restrained Primary Accent (Indigo 700) */
+  --primary-blue: #4338ca;
+  --primary-blue-hover: #3730a3;
+  --primary-blue-light: #eef2ff;
+  --primary-blue-border: #c7d2fe;
 
-  --accent-cyan: #06b6d4;
-  --accent-purple: #8b5cf6;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-coral: #ef4444;
+  --accent-cyan: #0369a1;
+  --accent-purple: #4338ca;
+  --accent-emerald: #047857;
+  --accent-amber: #b45309;
+  --accent-coral: #b91c1c;
 
   /* Semantic Statuses */
   --status-approved-bg: #ecfdf5;
   --status-approved-border: #a7f3d0;
-  --status-approved-text: #059669;
+  --status-approved-text: #047857;
 
   --status-review-bg: #eff6ff;
   --status-review-border: #bfdbfe;
-  --status-review-text: #2563eb;
+  --status-review-text: #1d4ed8;
 
   --status-alert-bg: #fef2f2;
   --status-alert-border: #fecaca;
-  --status-alert-text: #dc2626;
+  --status-alert-text: #b91c1c;
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -65,17 +65,17 @@
   --text-faint: #94a3b8;
   --text-inverse: #ffffff;
 
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  /* Disciplined Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --radius-full: 9999px;
 
   /* Transitions */
-  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 0.15s var(--ease-apple);
-  --transition-normal: 0.25s var(--ease-apple);
+  --ease-apple: ease;
+  --transition-fast: 0.12s ease;
+  --transition-normal: 0.18s ease;
 }
 
 *, *::before, *::after {
@@ -90,6 +90,7 @@ html, body {
   font-family: var(--font-sans);
   background-color: var(--bg-primary);
   color: var(--text-main);
+  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -97,7 +98,7 @@ html, body {
 }
 
 body.enterprise-dark {
-  background: #f0f4f9;
+  background: #f8fafc;
 }
 
 /* Scrollbars */
@@ -110,112 +111,101 @@ body.enterprise-dark {
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: var(--radius-full);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* Crisp Clean Card */
+/* Crisp SaaS Surface Card */
 .glass-panel {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-shadow);
-  transition: all var(--transition-normal);
 }
 
-.glass-panel:hover {
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--glass-shadow-hover);
-}
-
-/* Buttons */
+/* Buttons (Flat, Solid, Zero Glow) */
 .btn-enterprise {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 9px 18px;
+  gap: 6px;
+  padding: 7px 14px;
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
   border: 1px solid transparent;
   white-space: nowrap;
+  line-height: 1.4;
 }
 
 .btn-enterprise:focus-visible {
-  outline: 2px solid var(--primary-blue);
+  outline: 2px solid #4338ca;
   outline-offset: 2px;
 }
 
-/* Primary Button: Royal Blue */
+.btn-enterprise:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn-enterprise-primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: #4338ca;
   color: #ffffff;
-  border-color: #1d4ed8;
-  box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.35);
+  border-color: #3730a3;
 }
-.btn-enterprise-primary:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
-  border-color: #1e40af;
-  box-shadow: 0 6px 20px 0 rgba(37, 99, 235, 0.45);
-  transform: translateY(-1px);
+.btn-enterprise-primary:hover:not(:disabled) {
+  background: #3730a3;
+  border-color: #312e81;
 }
 
-/* Violet/Alternate Button */
 .btn-enterprise-violet {
-  background: linear-gradient(135deg, #4f46e5, #4338ca);
+  background: #4338ca;
   color: #ffffff;
-  border: 1px solid #4338ca;
-  box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.3);
+  border-color: #3730a3;
 }
-.btn-enterprise-violet:hover {
-  background: linear-gradient(135deg, #4338ca, #3730a3);
+.btn-enterprise-violet:hover:not(:disabled) {
+  background: #3730a3;
   color: #ffffff;
-  transform: translateY(-1px);
 }
 
-/* Secondary Button */
 .btn-enterprise-secondary {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   color: #1e293b;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
-.btn-enterprise-secondary:hover {
+.btn-enterprise-secondary:hover:not(:disabled) {
   background: #f8fafc;
-  border-color: #cbd5e1;
+  border-color: #94a3b8;
   color: #0f172a;
 }
 
-/* Danger Button */
 .btn-enterprise-danger {
-  background: #fef2f2;
+  background: #ffffff;
   border: 1px solid #fecaca;
-  color: #dc2626;
-}
-.btn-enterprise-danger:hover {
-  background: #fee2e2;
-  border-color: #fca5a5;
   color: #b91c1c;
+}
+.btn-enterprise-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
 }
 
 /* Badges */
 .badge-status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 0.725rem;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   border: 1px solid transparent;
 }
 
@@ -226,29 +216,28 @@ body.enterprise-dark {
 }
 .badge-review {
   background: #eff6ff;
-  color: #2563eb;
+  color: #1d4ed8;
   border-color: #bfdbfe;
 }
 .badge-approved {
   background: #ecfdf5;
-  color: #059669;
+  color: #047857;
   border-color: #a7f3d0;
-  font-weight: 700;
 }
 .badge-rejected {
   background: #fef2f2;
-  color: #dc2626;
+  color: #b91c1c;
   border-color: #fecaca;
 }
 .badge-cyan {
-  background: #ecfeff;
-  color: #0891b2;
-  border-color: #a5f3fc;
+  background: #f0f9ff;
+  color: #0369a1;
+  border-color: #bae6fd;
 }
 .badge-violet {
-  background: #f5f3ff;
-  color: #7c3aed;
-  border-color: #ddd6fe;
+  background: #eef2ff;
+  color: #4338ca;
+  border-color: #c7d2fe;
 }
 
 /* Inputs & Form Controls */
@@ -257,30 +246,24 @@ body.enterprise-dark {
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: var(--radius-md);
-  padding: 9px 14px;
+  padding: 8px 12px;
   color: #0f172a;
   font-family: var(--font-sans);
-  font-size: 0.85rem;
-  transition: all var(--transition-fast);
+  font-size: 0.835rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .input-enterprise:focus {
   outline: none;
-  border-color: var(--primary-blue);
+  border-color: #4338ca;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.14);
 }
 
 .input-enterprise::placeholder {
   color: #94a3b8;
 }
 
-/* Animations */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .animate-fade-in {
-  animation: fadeIn 0.25s var(--ease-apple) forwards;
+  opacity: 1;
 }

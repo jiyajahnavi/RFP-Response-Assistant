@@ -158,7 +158,7 @@ import { AnalyticsData } from '../../models/rfp.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -228,7 +228,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     .sc-trend {
       font-size: 0.7rem;
       font-weight: 700;
-      color: #059669;
+      color: #4338ca;
     }
 
     .sc-sub {
@@ -236,10 +236,10 @@ import { AnalyticsData } from '../../models/rfp.model';
       color: #64748b;
     }
 
-    .color-green { color: #059669; }
-    .color-blue { color: #2563eb; }
-    .color-purple { color: #7c3aed; }
-    .color-emerald { color: #10b981; }
+    .color-green { color: #4338ca; }
+    .color-blue { color: #4f46e5; }
+    .color-purple { color: #4f46e5; }
+    .color-emerald { color: #4f46e5; }
 
     /* Charts */
     .charts-grid {
@@ -276,7 +276,7 @@ import { AnalyticsData } from '../../models/rfp.model';
       font-size: 0.7rem;
       font-weight: 700;
       background: #eff6ff;
-      color: #2563eb;
+      color: #4f46e5;
       padding: 3px 8px;
       border-radius: 9999px;
     }
@@ -308,12 +308,12 @@ import { AnalyticsData } from '../../models/rfp.model';
 
     .funnel-fill {
       height: 100%;
-      background: #3b82f6;
+      background: #8b5cf6;
       border-radius: 999px;
     }
 
     .fill-won {
-      background: #10b981;
+      background: #4f46e5;
     }
 
     .funnel-val {
@@ -323,7 +323,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     }
 
     .won-row .funnel-val {
-      color: #059669;
+      color: #4338ca;
       font-weight: 800;
     }
 
@@ -346,7 +346,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     .prod-num {
       font-size: 1.5rem;
       font-weight: 800;
-      color: #2563eb;
+      color: #4f46e5;
       margin-bottom: 4px;
     }
 
@@ -381,8 +381,8 @@ import { AnalyticsData } from '../../models/rfp.model';
     .r-badge {
       font-size: 0.65rem;
       font-weight: 800;
-      background: #ecfdf5;
-      color: #059669;
+      background: #eff6ff;
+      color: #4338ca;
       padding: 2px 6px;
       border-radius: 4px;
       flex-shrink: 0;

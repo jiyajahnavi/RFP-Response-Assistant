@@ -12,22 +12,14 @@ declare const google: any;
   imports: [CommonModule, FormsModule],
   template: `
     <div class="auth-viewport">
-      <!-- Animated Ambient Background Monotone Orbs -->
-      <div class="ambient-glow orb-1"></div>
-      <div class="ambient-glow orb-2"></div>
-      <div class="ambient-glow orb-3"></div>
-
-      <!-- Center Auth Glass Card (Sign In / Register) -->
-      <div class="auth-card glass-panel animate-scale-in" *ngIf="!showOnboardingModal">
+      <!-- Center Auth Card (Sign In / Register) -->
+      <div class="auth-card" *ngIf="!showOnboardingModal">
         <!-- Logo & Branding -->
         <div class="auth-brand">
-          <div class="brand-badge-large">
-            <span class="brand-monochrome-pulse"></span>
-            <span>AI</span>
-          </div>
-          <h1 class="brand-title">RFP RESPONSE ASSISTANT</h1>
+          <div class="brand-badge-large">Z</div>
+          <h1 class="brand-title">Zentriq</h1>
           <p class="brand-subtitle">
-            Enterprise Proposal Automation & Grounded Knowledge Platform
+            Enterprise RFP Response &amp; Knowledge Management
           </p>
         </div>
 
@@ -183,16 +175,13 @@ declare const google: any;
         </div>
       </div>
 
-      <!-- Post-OAuth Enterprise Onboarding Card (Ask Name, Role, Company) -->
-      <div class="auth-card glass-panel animate-scale-in onboarding-card" *ngIf="showOnboardingModal">
+      <!-- Post-OAuth Enterprise Onboarding Card -->
+      <div class="auth-card onboarding-card" *ngIf="showOnboardingModal">
         <div class="auth-brand">
-          <div class="brand-badge-large">
-            <span class="brand-monochrome-pulse"></span>
-            <span>AI</span>
-          </div>
-          <h1 class="brand-title">WELCOME TO RFP RESPONSE ASSISTANT</h1>
+          <div class="brand-badge-large">Z</div>
+          <h1 class="brand-title">Complete Workspace Setup</h1>
           <p class="brand-subtitle">
-            Authenticated via Google. Complete your company profile to initialize your proposal workspace.
+            Authenticated via Google. Confirm your profile details to continue.
           </p>
         </div>
 
@@ -250,125 +239,48 @@ declare const google: any;
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
-      overflow-x: hidden;
-      overflow-y: auto;
-      background: linear-gradient(145deg, #0d1527 0%, #16223d 55%, #0f172a 100%);
+      background: #f8fafc;
       padding: 24px;
       box-sizing: border-box;
     }
 
-    .ambient-glow {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(110px);
-      pointer-events: none;
-      opacity: 0.25;
-      animation: floatOrb 18s ease-in-out infinite alternate;
-    }
-
-    .orb-1 {
-      width: 440px;
-      height: 440px;
-      background: #2563eb;
-      top: -120px;
-      left: 8%;
-    }
-
-    .orb-2 {
-      width: 460px;
-      height: 460px;
-      background: #4f46e5;
-      bottom: -140px;
-      right: 12%;
-      animation-duration: 24s;
-    }
-
-    .orb-3 {
-      width: 280px;
-      height: 280px;
-      background: #0ea5e9;
-      top: 48%;
-      left: 58%;
-      animation-duration: 16s;
-    }
-
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(35px, -25px) scale(1.08); }
-      100% { transform: translate(-25px, 35px) scale(0.95); }
-    }
-
-    /* Auth Card */
     .auth-card {
-      position: relative;
-      z-index: 10;
-      width: 460px;
+      width: 420px;
       max-width: 100%;
-      padding: 34px;
-      border-radius: 20px;
+      padding: 32px;
+      border-radius: 8px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
       box-sizing: border-box;
     }
 
     .onboarding-card {
-      width: 480px;
+      width: 440px;
     }
 
-    .animate-scale-in {
-      animation: scaleIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes scaleIn {
-      from { opacity: 0; transform: scale(0.95) translateY(10px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    /* Brand Header */
     .auth-brand {
       text-align: center;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .brand-badge-large {
-      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #4338ca;
       color: #ffffff;
-      font-weight: 900;
-      font-size: 1.15rem;
-      margin-bottom: 12px;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-    }
-
-    .brand-monochrome-pulse {
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #10b981;
-      border: 2px solid #ffffff;
-      animation: pulseDot 2s infinite ease-in-out;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.25); opacity: 0.75; }
+      font-weight: 800;
+      font-size: 1.1rem;
+      margin-bottom: 10px;
     }
 
     .brand-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
+      font-size: 1.25rem;
+      font-weight: 700;
       color: #0f172a;
       margin: 0;
     }
@@ -376,31 +288,30 @@ declare const google: any;
     .brand-subtitle {
       font-size: 0.8rem;
       color: #64748b;
-      margin-top: 5px;
+      margin-top: 4px;
       line-height: 1.45;
     }
 
-    /* Mode Switcher Pill Slider */
     .mode-switcher {
       position: relative;
       display: flex;
       background: #f1f5f9;
       border: 1px solid #e2e8f0;
-      border-radius: 9999px;
-      padding: 4px;
-      margin-bottom: 20px;
+      border-radius: 6px;
+      padding: 3px;
+      margin-bottom: 18px;
     }
 
     .pill-slider {
       position: absolute;
-      top: 4px;
-      bottom: 4px;
-      left: 4px;
-      width: calc(50% - 4px);
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
       background: #ffffff;
-      border-radius: 9999px;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      transition: transform 0.15s ease;
     }
 
     .pill-slider.slide-right {
@@ -440,7 +351,7 @@ declare const google: any;
     .error-alert {
       background: #fef2f2;
       border: 1px solid #fecaca;
-      color: #b91c1c;
+      color: #dc2626;
     }
 
     .success-alert {
@@ -579,41 +490,38 @@ declare const google: any;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 10px 16px;
-      border-radius: 9999px;
+      padding: 9px 14px;
+      border-radius: 6px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #0f172a;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.825rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     }
 
     .btn-google-oauth:hover:not(:disabled) {
       background: #f8fafc;
       border-color: #94a3b8;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .btn-google-oauth.btn-google-secondary {
       background: #f8fafc;
       color: #334155;
       font-size: 0.78rem;
-      padding: 8px 14px;
+      padding: 8px 12px;
     }
 
     .btn-google-oauth:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
     }
 
     /* Hint card */
     .role-hint-card {
-      margin-top: 18px;
-      padding: 11px 13px;
-      border-radius: 10px;
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       display: flex;
@@ -625,7 +533,7 @@ declare const google: any;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #2563eb;
+      background: #4f46e5;
       margin-top: 6px;
       flex-shrink: 0;
     }
