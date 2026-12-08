@@ -169,11 +169,11 @@ import {
                     <line x1="40" y1="134" x2="410" y2="134" stroke="#e2e8f0" stroke-width="1" />
                   </g>
 
-                  <path [attr.d]="splineAreaPath" fill="rgba(67, 56, 202, 0.06)" />
-                  <path [attr.d]="splineLinePath" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" />
+                  <path [attr.d]="splineAreaPath" fill="rgba(109, 40, 217, 0.06)" />
+                  <path [attr.d]="splineLinePath" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" />
 
                   <g *ngFor="let pt of splinePoints">
-                    <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="3" fill="#4338ca" stroke="#ffffff" stroke-width="1.5" />
+                    <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="3" fill="#6d28d9" stroke="#ffffff" stroke-width="1.5" />
                     <text [attr.x]="pt.x" y="152" text-anchor="middle" class="axis-label">{{ pt.label }}</text>
                   </g>
                 </svg>
@@ -413,7 +413,7 @@ import {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 16px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       overflow: hidden;
     }
@@ -468,7 +468,7 @@ import {
     .panel-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 16px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       overflow: hidden;
     }
@@ -514,7 +514,7 @@ import {
     .text-link {
       font-size: 0.76rem;
       font-weight: 600;
-      color: #4338ca;
+      color: #6d28d9;
       text-decoration: none;
     }
 
@@ -576,7 +576,7 @@ import {
     }
 
     .row-link:hover {
-      color: #4338ca;
+      color: #6d28d9;
       text-decoration: underline;
     }
 
@@ -603,7 +603,7 @@ import {
     .action-link {
       font-size: 0.78rem;
       font-weight: 600;
-      color: #4338ca;
+      color: #6d28d9;
       text-decoration: none;
     }
 
@@ -621,7 +621,7 @@ import {
     .segmented-tabs {
       display: inline-flex;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 10px;
       overflow: hidden;
       background: #f8fafc;
     }
@@ -725,7 +725,7 @@ import {
 
     .action-row:hover {
       background: #f8fafc;
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .chevron {
@@ -761,14 +761,14 @@ import {
     .cov-bar {
       height: 6px;
       background: #f1f5f9;
-      border-radius: 3px;
+      border-radius: 9999px;
       overflow: hidden;
     }
 
     .cov-fill {
       height: 100%;
-      background: #4338ca;
-      border-radius: 3px;
+      background: #6d28d9;
+      border-radius: 9999px;
     }
 
     .activity-feed {
@@ -825,7 +825,7 @@ import {
       max-height: 90vh;
       overflow-y: auto;
       padding: 22px;
-      border-radius: 8px;
+      border-radius: 16px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
@@ -860,7 +860,7 @@ import {
       border: 1px solid #e2e8f0;
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 10px;
       color: #475569;
       cursor: pointer;
     }
@@ -897,15 +897,15 @@ import {
     .dropzone-box {
       border: 1px dashed #cbd5e1;
       background: #f8fafc;
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 16px;
       text-align: center;
       cursor: pointer;
     }
 
     .dropzone-box:hover, .dropzone-box.drag-over {
-      border-color: #4338ca;
-      background: #eef2ff;
+      border-color: #6d28d9;
+      background: #f5f3ff;
     }
 
     .dropzone-text {
@@ -927,7 +927,7 @@ import {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       padding: 8px 12px;
-      border-radius: 6px;
+      border-radius: 10px;
     }
 
     .file-name-info {
@@ -953,7 +953,7 @@ import {
       color: #475569;
       width: 24px;
       height: 24px;
-      border-radius: 4px;
+      border-radius: 8px;
       cursor: pointer;
     }
 

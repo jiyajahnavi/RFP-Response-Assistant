@@ -218,7 +218,7 @@ interface IntegrationItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -320,7 +320,7 @@ interface IntegrationItem {
       box-sizing: border-box;
       padding: 8px 12px;
       border: 1px solid #cbd5e1;
-      border-radius: 9px;
+      border-radius: 11px;
       font-size: 0.83rem;
       color: #0f172a;
       background: #ffffff;
@@ -330,8 +330,8 @@ interface IntegrationItem {
 
     .form-group input:focus,
     .form-group select:focus {
-      border-color: #4f46e5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
     }
 
     .form-group input.readonly-input {
@@ -392,7 +392,7 @@ interface IntegrationItem {
       padding: 6px 12px;
       font-size: 0.74rem;
       font-weight: 700;
-      border-radius: 7px;
+      border-radius: 10px;
       border: 1px solid transparent;
       cursor: pointer;
       flex-shrink: 0;
@@ -400,13 +400,13 @@ interface IntegrationItem {
     }
 
     .btn-int-status.connected {
-      background: #eff6ff;
-      color: #4338ca;
-      border-color: #bfdbfe;
+      background: #f5f3ff;
+      color: #6d28d9;
+      border-color: #ddd6fe;
     }
 
     .btn-int-status.connected:hover {
-      background: #dbeafe;
+      background: #ede9fe;
     }
 
     .btn-int-status.connect {
@@ -416,9 +416,9 @@ interface IntegrationItem {
     }
 
     .btn-int-status.connect:hover {
-      border-color: #4f46e5;
-      color: #4f46e5;
-      background: #eff6ff;
+      border-color: #7c3aed;
+      color: #7c3aed;
+      background: #f5f3ff;
     }
 
     .toggle-list {
@@ -495,7 +495,7 @@ interface IntegrationItem {
     }
 
     .toggle-switch input:checked + .toggle-slider {
-      background: #4f46e5;
+      background: #7c3aed;
     }
 
     .toggle-switch input:checked + .toggle-slider::before {
@@ -516,13 +516,13 @@ interface IntegrationItem {
     }
 
     .btn-enterprise-primary {
-      background: #4338ca;
+      background: #6d28d9;
       color: #ffffff;
-      border: 1px solid #3730a3;
+      border: 1px solid #5b21b6;
     }
 
     .btn-enterprise-primary:hover {
-      background: #3730a3;
+      background: #5b21b6;
     }
 
     @media (max-width: 960px) {
@@ -563,8 +563,8 @@ export class SettingsIntegrationsComponent implements OnInit {
       name: 'Google Drive Enterprise',
       description: 'Auto-sync incoming tenders from Shared Drives',
       connected: true,
-      iconBg: '#eff6ff',
-      iconStroke: '#4f46e5',
+      iconBg: '#f5f3ff',
+      iconStroke: '#7c3aed',
     },
     {
       id: 'sharepoint',
@@ -572,7 +572,7 @@ export class SettingsIntegrationsComponent implements OnInit {
       description: 'Enterprise policy & security document indexing',
       connected: false,
       iconBg: '#faf8ff',
-      iconStroke: '#4f46e5',
+      iconStroke: '#7c3aed',
     },
     {
       id: 'slack',
@@ -580,7 +580,7 @@ export class SettingsIntegrationsComponent implements OnInit {
       description: 'Broadcast SLA alerts & approval review requests',
       connected: true,
       iconBg: '#fef2f2',
-      iconStroke: '#4f46e5',
+      iconStroke: '#7c3aed',
     },
   ];
 

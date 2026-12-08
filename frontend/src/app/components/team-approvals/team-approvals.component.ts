@@ -199,7 +199,7 @@ interface ApprovalItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -254,9 +254,9 @@ interface ApprovalItem {
     }
 
     .color-amber { color: #d97706; }
-    .color-green { color: #4338ca; }
+    .color-green { color: #6d28d9; }
     .color-red { color: #d97706; }
-    .color-blue { color: #4f46e5; }
+    .color-blue { color: #7c3aed; }
 
     /* Stepper */
     .workflow-stepper-box {
@@ -304,13 +304,13 @@ interface ApprovalItem {
     }
 
     .stage-step.completed .step-circle {
-      background: #eff6ff;
-      color: #4338ca;
-      border: 1px solid #bfdbfe;
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
     }
 
     .stage-step.current .step-circle {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 
@@ -367,7 +367,7 @@ interface ApprovalItem {
       padding: 6px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #64748b;
@@ -409,7 +409,7 @@ interface ApprovalItem {
 
     .t-sub {
       font-size: 0.725rem;
-      color: #4f46e5;
+      color: #7c3aed;
       text-decoration: none;
     }
 
@@ -417,12 +417,12 @@ interface ApprovalItem {
       font-size: 0.7rem;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
-    .type-pill.technical { background: #dbeafe; color: #4338ca; }
+    .type-pill.technical { background: #ede9fe; color: #6d28d9; }
     .type-pill.legal { background: #fee2e2; color: #dc2626; }
-    .type-pill.commercial { background: #dbeafe; color: #4338ca; }
+    .type-pill.commercial { background: #ede9fe; color: #6d28d9; }
     .type-pill.final-executive { background: #fee2e2; color: #d97706; }
 
     .reviewer-name { font-weight: 700; color: #0f172a; }
@@ -442,7 +442,7 @@ interface ApprovalItem {
     }
 
     .status-pending { background: #fee2e2; color: #dc2626; }
-    .status-approved { background: #eff6ff; color: #4338ca; }
+    .status-approved { background: #f5f3ff; color: #6d28d9; }
     .status-changes { background: #fef2f2; color: #d97706; }
 
     .notes-txt {
@@ -461,10 +461,10 @@ interface ApprovalItem {
       padding: 6px 10px;
       font-size: 0.725rem;
       font-weight: 700;
-      border-radius: 6px;
-      background: #eff6ff;
-      color: #4338ca;
-      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
       cursor: pointer;
     }
 
@@ -472,7 +472,7 @@ interface ApprovalItem {
       padding: 6px 10px;
       font-size: 0.725rem;
       font-weight: 700;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #fef2f2;
       color: #d97706;
       border: 1px solid #fecaca;
@@ -483,7 +483,7 @@ interface ApprovalItem {
       padding: 8px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 6px;

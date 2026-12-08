@@ -44,3 +44,6 @@ frontend/.angular/
 frontend/.vscode/
 
 /database
+
+# Docker
+**/.dockerignore

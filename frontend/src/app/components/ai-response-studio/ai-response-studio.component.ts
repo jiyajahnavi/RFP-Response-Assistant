@@ -243,7 +243,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 2px;
     }
 
@@ -272,7 +272,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .rfp-selector select {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 6px 12px;
       font-size: 0.8rem;
       color: #0f172a;
@@ -336,7 +336,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       padding: 6px 10px;
       font-size: 0.775rem;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 10px;
       outline: none;
     }
 
@@ -351,7 +351,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
 
     .question-nav-item {
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -363,8 +363,8 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     }
 
     .question-nav-item.active {
-      background: #eff6ff;
-      border-color: #bfdbfe;
+      background: #f5f3ff;
+      border-color: #ddd6fe;
     }
 
     .q-nav-top {
@@ -377,17 +377,17 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .q-seq {
       font-size: 0.7rem;
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .q-status-badge {
       font-size: 0.65rem;
       font-weight: 700;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
-    .status-approved { background: #dbeafe; color: #4338ca; }
+    .status-approved { background: #ede9fe; color: #6d28d9; }
     .status-draft { background: #fee2e2; color: #dc2626; }
     .status-empty { background: #f1f5f9; color: #64748b; }
 
@@ -425,10 +425,10 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .req-id-badge {
       font-size: 0.725rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 4px 8px;
-      border-radius: 6px;
+      border-radius: 10px;
       margin-right: 8px;
     }
 
@@ -447,7 +447,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       padding: 5px 10px;
       font-size: 0.725rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #334155;
@@ -499,10 +499,10 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
 
     .draft-status-pill {
       font-weight: 700;
-      color: #4f46e5;
-      background: #eff6ff;
+      color: #7c3aed;
+      background: #f5f3ff;
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .word-count {
@@ -524,7 +524,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       width: 100%;
       box-sizing: border-box;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 14px;
       font-size: 0.875rem;
       line-height: 1.6;
@@ -566,7 +566,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       border-radius: 9999px;
     }
 
-    .conf-high { background: #eff6ff; color: #4338ca; }
+    .conf-high { background: #f5f3ff; color: #6d28d9; }
     .conf-med { background: #fee2e2; color: #dc2626; }
 
     .evidence-body {
@@ -592,14 +592,14 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       margin: 0;
       background: #f8fafc;
       padding: 10px;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1px solid #e2e8f0;
     }
 
     .audit-summary-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 12px;
     }
 
@@ -635,7 +635,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
 
     .bar-fill {
       height: 100%;
-      background: #4f46e5;
+      background: #7c3aed;
     }
 
     .audit-suggestions {
@@ -663,7 +663,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .source-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 10px;
       font-size: 0.725rem;
     }
@@ -677,15 +677,15 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     .src-badge {
       font-size: 0.65rem;
       font-weight: 700;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .src-score {
       font-weight: 700;
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .src-title {
@@ -704,7 +704,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       color: #475569;
       background: #f8fafc;
       padding: 6px;
-      border-radius: 4px;
+      border-radius: 8px;
       line-height: 1.35;
     }
 
@@ -712,7 +712,7 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
       padding: 8px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -722,12 +722,12 @@ import { RFP, RFPQuestion, EvidenceAnalysisResponse, AnswerQualityAudit } from '
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 
     .btn-enterprise-primary:hover {
-      background: #4338ca;
+      background: #6d28d9;
     }
 
     .btn-enterprise-secondary {

@@ -187,7 +187,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -223,7 +223,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     .rfp-selector select, .status-select {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 6px 12px;
       font-size: 0.8rem;
       color: #0f172a;
@@ -242,7 +242,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       background: #ffffff;
       color: #0f172a;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 14px;
       padding: 16px 20px;
       display: flex;
       align-items: center;
@@ -257,10 +257,10 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       justify-content: center;
       width: 60px;
       height: 60px;
-      border-radius: 8px;
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #4338ca;
+      border-radius: 12px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #6d28d9;
       flex-shrink: 0;
     }
 
@@ -293,7 +293,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     .kpi-mini-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 14px;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -312,8 +312,8 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-weight: 600;
     }
 
-    .color-green { color: #4338ca; }
-    .color-blue { color: #4f46e5; }
+    .color-green { color: #6d28d9; }
+    .color-blue { color: #7c3aed; }
     .color-amber { color: #d97706; }
     .color-red { color: #d97706; }
 
@@ -333,7 +333,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       gap: 8px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 7px 12px;
       width: 280px;
       color: #64748b;
@@ -363,7 +363,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       padding: 6px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #475569;
@@ -452,7 +452,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       color: #334155;
       border: 1px solid #cbd5e1;
       padding: 4px 10px;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.72rem;
       font-weight: 600;
     }
@@ -490,7 +490,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
 
     .req-id {
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
       font-size: 0.75rem;
     }
 
@@ -511,12 +511,12 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-size: 0.65rem;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .type-badge.mandatory { background: #fee2e2; color: #dc2626; }
-    .type-badge.technical { background: #dbeafe; color: #4338ca; }
-    .type-badge.commercial { background: #dbeafe; color: #4338ca; }
+    .type-badge.technical { background: #ede9fe; color: #6d28d9; }
+    .type-badge.commercial { background: #ede9fe; color: #6d28d9; }
     .type-badge.legal { background: #fee2e2; color: #dc2626; }
     .type-badge.eligibility { background: #fee2e2; color: #d97706; }
 
@@ -524,7 +524,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       font-size: 0.725rem;
       font-weight: 800;
       padding: 2px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
       background: #f1f5f9;
       color: #334155;
     }
@@ -548,13 +548,13 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
     .status-compliant { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
     .status-partial { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
     .status-noncompliant { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-    .status-review { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
+    .status-review { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
 
     .btn-verify {
       background: transparent;
       border: 1px solid #cbd5e1;
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius: 10px;
       font-size: 0.725rem;
       font-weight: 600;
       color: #334155;
@@ -570,7 +570,7 @@ import { RFP, ComplianceAssessment } from '../../models/rfp.model';
       padding: 8px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 10px;
       display: inline-flex;
       align-items: center;
       gap: 6px;

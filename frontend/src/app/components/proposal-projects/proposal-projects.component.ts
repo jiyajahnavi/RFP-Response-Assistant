@@ -204,7 +204,7 @@ interface ProposalProjectItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -258,9 +258,9 @@ interface ProposalProjectItem {
       font-weight: 600;
     }
 
-    .color-blue { color: #4f46e5; }
+    .color-blue { color: #7c3aed; }
     .color-amber { color: #d97706; }
-    .color-green { color: #4338ca; }
+    .color-green { color: #6d28d9; }
 
     .projects-controls {
       display: flex;
@@ -277,7 +277,7 @@ interface ProposalProjectItem {
       gap: 8px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 8px 14px;
       width: 320px;
       color: #64748b;
@@ -301,7 +301,7 @@ interface ProposalProjectItem {
       padding: 7px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #64748b;
@@ -336,7 +336,7 @@ interface ProposalProjectItem {
 
     .project-card:hover {
       border-color: #8b5cf6;
-      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.08);
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.08);
       transform: translateY(-2px);
     }
 
@@ -350,10 +350,10 @@ interface ProposalProjectItem {
     .rfp-code {
       font-size: 0.725rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 10px;
       letter-spacing: 0.04em;
     }
 
@@ -364,9 +364,9 @@ interface ProposalProjectItem {
       border-radius: 9999px;
     }
 
-    .status-progress { background: #eff6ff; color: #4f46e5; border: 1px solid #bfdbfe; }
+    .status-progress { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
     .status-review { background: #fee2e2; color: #dc2626; border: 1px solid #fde68a; }
-    .status-submitted { background: #eff6ff; color: #4338ca; border: 1px solid #bfdbfe; }
+    .status-submitted { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
     .status-draft { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     .project-title {
@@ -418,8 +418,8 @@ interface ProposalProjectItem {
       transition: width 0.3s ease;
     }
 
-    .fill-green { background: #4f46e5; }
-    .fill-blue { background: #4f46e5; }
+    .fill-green { background: #7c3aed; }
+    .fill-blue { background: #7c3aed; }
     .fill-amber { background: #f59e0b; }
 
     .workspace-chips {
@@ -427,7 +427,7 @@ interface ProposalProjectItem {
       flex-direction: column;
       gap: 6px;
       background: #f8fafc;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 10px 12px;
       font-size: 0.75rem;
       color: #475569;
@@ -439,7 +439,7 @@ interface ProposalProjectItem {
     }
 
     .chip-item.highlight strong {
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .card-footer {
@@ -461,7 +461,7 @@ interface ProposalProjectItem {
     }
 
     .risk-flags.zero {
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .risk-bullet {
@@ -474,7 +474,7 @@ interface ProposalProjectItem {
     .btn-enter-workspace {
       font-size: 0.775rem;
       font-weight: 700;
-      color: #4f46e5;
+      color: #7c3aed;
       text-decoration: none;
     }
 
@@ -550,13 +550,13 @@ interface ProposalProjectItem {
       padding: 8px 12px;
       font-size: 0.825rem;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       outline: none;
       font-family: inherit;
     }
 
     .form-group input:focus, .form-group textarea:focus {
-      border-color: #4f46e5;
+      border-color: #7c3aed;
     }
 
     .modal-footer {
@@ -572,7 +572,7 @@ interface ProposalProjectItem {
       padding: 8px 16px;
       font-size: 0.825rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -582,7 +582,7 @@ interface ProposalProjectItem {
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 

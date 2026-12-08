@@ -274,7 +274,7 @@ interface InboxItem {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -328,7 +328,7 @@ interface InboxItem {
       font-weight: 600;
     }
 
-    .color-blue { color: #4f46e5; }
+    .color-blue { color: #7c3aed; }
     .color-amber { color: #d97706; }
     .color-red { color: #d97706; }
 
@@ -346,7 +346,7 @@ interface InboxItem {
     }
 
     .upload-dropzone:hover, .upload-dropzone.drag-over {
-      border-color: #4f46e5;
+      border-color: #7c3aed;
       background: #faf8ff;
     }
 
@@ -354,8 +354,8 @@ interface InboxItem {
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -385,23 +385,23 @@ interface InboxItem {
     .upload-chip {
       font-size: 0.725rem;
       font-weight: 600;
-      color: #4f46e5;
+      color: #7c3aed;
       background: #faf8ff;
       padding: 4px 10px;
       border-radius: 9999px;
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
     }
 
     .extraction-banner {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
       border-radius: 10px;
       padding: 12px 18px;
       display: flex;
       align-items: center;
       gap: 12px;
       margin-bottom: 20px;
-      color: #1e40af;
+      color: #5b21b6;
       font-size: 0.825rem;
     }
 
@@ -409,7 +409,7 @@ interface InboxItem {
       width: 18px;
       height: 18px;
       border: 2px solid #c4b5fd;
-      border-top-color: #4338ca;
+      border-top-color: #6d28d9;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -443,7 +443,7 @@ interface InboxItem {
       gap: 8px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 8px 12px;
       width: 320px;
       color: #64748b;
@@ -467,7 +467,7 @@ interface InboxItem {
       padding: 6px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #64748b;
@@ -519,7 +519,7 @@ interface InboxItem {
     }
 
     .inbox-table tr.selected-row {
-      background: #eff6ff;
+      background: #f5f3ff;
     }
 
     .tender-title-cell {
@@ -532,12 +532,12 @@ interface InboxItem {
       font-size: 0.65rem;
       font-weight: 800;
       padding: 4px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .file-badge.pdf { background: #fee2e2; color: #dc2626; }
-    .file-badge.docx { background: #dbeafe; color: #4338ca; }
-    .file-badge.xlsx { background: #dbeafe; color: #4338ca; }
+    .file-badge.docx { background: #ede9fe; color: #6d28d9; }
+    .file-badge.xlsx { background: #ede9fe; color: #6d28d9; }
 
     .tender-name {
       font-weight: 700;
@@ -589,13 +589,13 @@ interface InboxItem {
 
     .score-fill {
       height: 100%;
-      background: #4f46e5;
+      background: #7c3aed;
     }
 
     .score-text {
       font-size: 0.725rem;
       font-weight: 700;
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .status-pill {
@@ -606,7 +606,7 @@ interface InboxItem {
       font-weight: 700;
     }
 
-    .status-ready { background: #eff6ff; color: #4338ca; border: 1px solid #bfdbfe; }
+    .status-ready { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
     .status-extracting { background: #fee2e2; color: #dc2626; border: 1px solid #fde68a; }
     .status-review { background: #fef2f2; color: #d97706; border: 1px solid #fecaca; }
 
@@ -614,19 +614,19 @@ interface InboxItem {
       padding: 6px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       cursor: pointer;
       transition: all 0.15s ease;
       border: 1px solid transparent;
     }
 
     .btn-action.primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 
     .btn-action.primary:hover {
-      background: #4338ca;
+      background: #6d28d9;
     }
 
     .btn-action.secondary {
@@ -658,7 +658,7 @@ interface InboxItem {
     .drawer-pre {
       font-size: 0.7rem;
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -715,7 +715,7 @@ interface InboxItem {
     }
 
     .eligibility-status-box {
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 12px;
       font-size: 0.775rem;
       background: #f8fafc;
@@ -724,8 +724,8 @@ interface InboxItem {
 
     .eligibility-status-box.Verified {
       background: #faf8ff;
-      border-color: #bfdbfe;
-      color: #1e40af;
+      border-color: #ddd6fe;
+      color: #5b21b6;
     }
 
     .eligibility-status-box p {
@@ -746,7 +746,7 @@ interface InboxItem {
       padding: 8px 16px;
       font-size: 0.825rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -756,12 +756,12 @@ interface InboxItem {
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 
     .btn-enterprise-primary:hover {
-      background: #4338ca;
+      background: #6d28d9;
     }
 
     .btn-enterprise-secondary {

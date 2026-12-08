@@ -92,7 +92,7 @@ import { AuditLogItem } from '../../models/rfp.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -128,7 +128,7 @@ import { AuditLogItem } from '../../models/rfp.model';
       box-sizing: border-box;
       padding: 8px 14px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.825rem;
       outline: none;
     }
@@ -175,9 +175,9 @@ import { AuditLogItem } from '../../models/rfp.model';
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #4f46e5;
+      background: #7c3aed;
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 2px #bfdbfe;
+      box-shadow: 0 0 0 2px #ddd6fe;
       flex-shrink: 0;
     }
 
@@ -215,16 +215,16 @@ import { AuditLogItem } from '../../models/rfp.model';
     .action-badge {
       font-size: 0.7rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 3px 9px;
-      border-radius: 6px;
+      border-radius: 8px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
 
-    .badge-approved-log { background: #eff6ff; color: #4338ca; }
-    .badge-ai-log { background: #eff6ff; color: #4338ca; }
+    .badge-approved-log { background: #f5f3ff; color: #6d28d9; }
+    .badge-ai-log { background: #f5f3ff; color: #6d28d9; }
     .badge-warn-log { background: #fef2f2; color: #d97706; }
 
     .rfp-target-badge {
@@ -234,7 +234,7 @@ import { AuditLogItem } from '../../models/rfp.model';
       border: 1px solid #cbd5e1;
       color: #0f172a;
       padding: 2px 9px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .global-badge {
@@ -255,7 +255,7 @@ import { AuditLogItem } from '../../models/rfp.model';
       background: #ffffff;
       border: 1px solid #e2e8f0;
       padding: 2px 8px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     .entity-badge {
@@ -274,15 +274,15 @@ import { AuditLogItem } from '../../models/rfp.model';
       margin: 4px 0 0 0;
     }
 
-    .dot-green { background: #4f46e5; box-shadow: 0 0 0 2px #bfdbfe; }
-    .dot-purple { background: #8b5cf6; box-shadow: 0 0 0 2px #bfdbfe; }
-    .dot-blue { background: #4f46e5; box-shadow: 0 0 0 2px #bfdbfe; }
+    .dot-green { background: #7c3aed; box-shadow: 0 0 0 2px #ddd6fe; }
+    .dot-purple { background: #8b5cf6; box-shadow: 0 0 0 2px #ddd6fe; }
+    .dot-blue { background: #7c3aed; box-shadow: 0 0 0 2px #ddd6fe; }
 
     .btn-enterprise {
       padding: 8px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 10px;
       display: inline-flex;
       align-items: center;
       gap: 6px;

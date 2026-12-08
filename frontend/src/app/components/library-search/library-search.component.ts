@@ -360,7 +360,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
 
     .tab-btn.active {
       color: #ffffff;
-      background: #4f46e5;
+      background: #7c3aed;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
@@ -442,10 +442,10 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       font-size: 0.7rem;
       padding: 3px 9px;
       border-radius: var(--radius-full);
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       font-weight: 700;
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
     }
 
     .tech-pill {
@@ -462,11 +462,11 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       margin-left: auto;
       font-size: 0.725rem;
       font-weight: 700;
-      color: #4338ca;
-      background: #eff6ff;
+      color: #6d28d9;
+      background: #f5f3ff;
       padding: 2px 8px;
       border-radius: var(--radius-full);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
     }
 
     .q-title {
@@ -518,8 +518,8 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .type-badge {
       font-family: var(--font-mono);
       font-size: 0.75rem;
-      color: #4f46e5;
-      background: #eff6ff;
+      color: #7c3aed;
+      background: #f5f3ff;
       padding: 2px 6px;
       border-radius: var(--radius-sm);
     }
@@ -550,7 +550,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     .qa-card.qa-expanded {
       border-color: #c4b5fd;
       background: #ffffff;
-      box-shadow: 0 6px 20px rgba(79, 70, 229, 0.08);
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.08);
     }
 
     .qa-header-row {
@@ -587,9 +587,9 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .qa-action-btn.edit-btn:hover {
-      color: #4f46e5;
-      background: #eff6ff;
-      border-color: #bfdbfe;
+      color: #7c3aed;
+      background: #f5f3ff;
+      border-color: #ddd6fe;
     }
 
     .qa-action-btn.delete-btn:hover {
@@ -609,7 +609,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
 
     .expand-chevron.rotated {
       transform: rotate(180deg);
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .q-interactive-title {
@@ -618,7 +618,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
     }
 
     .q-interactive-title:hover .q-title {
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .q-title {
@@ -654,7 +654,7 @@ import { ResponseLibraryItem, LibrarySearchResult, DocumentKnowledgeItem } from 
       font-size: 0.675rem;
       font-weight: 800;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .a-body {

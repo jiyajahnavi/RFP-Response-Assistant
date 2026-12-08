@@ -199,7 +199,7 @@ interface ProposalDeal {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -227,7 +227,7 @@ interface ProposalDeal {
       display: flex;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 3px;
     }
 
@@ -235,7 +235,7 @@ interface ProposalDeal {
       padding: 5px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: none;
       background: transparent;
       color: #64748b;
@@ -285,9 +285,9 @@ interface ProposalDeal {
       color: #64748b;
     }
 
-    .color-blue { color: #4f46e5; }
-    .color-green { color: #4338ca; }
-    .color-purple { color: #4f46e5; }
+    .color-blue { color: #7c3aed; }
+    .color-green { color: #6d28d9; }
+    .color-purple { color: #7c3aed; }
     .color-red { color: #d97706; }
 
     /* Kanban */
@@ -364,7 +364,7 @@ interface ProposalDeal {
 
     .deal-card:hover {
       border-color: #8b5cf6;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08);
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08);
       transform: translateY(-1px);
     }
 
@@ -378,16 +378,16 @@ interface ProposalDeal {
     .deal-id {
       font-size: 0.65rem;
       font-weight: 800;
-      color: #4f46e5;
-      background: #eff6ff;
+      color: #7c3aed;
+      background: #f5f3ff;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .deal-value {
       font-size: 0.775rem;
       font-weight: 800;
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .deal-title {
@@ -430,7 +430,7 @@ interface ProposalDeal {
       flex: 1;
       font-size: 0.675rem;
       padding: 4px;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       color: #334155;
@@ -441,10 +441,10 @@ interface ProposalDeal {
       font-size: 0.65rem;
       font-weight: 700;
       padding: 3px 6px;
-      border-radius: 4px;
-      background: #eff6ff;
-      color: #4338ca;
-      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
       cursor: pointer;
     }
 
@@ -492,7 +492,7 @@ interface ProposalDeal {
     .table-stage-select {
       font-size: 0.75rem;
       padding: 5px 8px;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
     }
 
@@ -508,13 +508,13 @@ interface ProposalDeal {
       width: 50px;
       height: 6px;
       border-radius: 999px;
-      background: #4f46e5;
+      background: #7c3aed;
     }
 
     .btn-enter {
       font-size: 0.75rem;
       font-weight: 700;
-      color: #4f46e5;
+      color: #7c3aed;
       text-decoration: none;
     }
 
@@ -522,7 +522,7 @@ interface ProposalDeal {
       padding: 8px 14px;
       font-size: 0.775rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -531,7 +531,7 @@ interface ProposalDeal {
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
   `],
@@ -548,7 +548,7 @@ export class RfpPipelineComponent implements OnInit {
     { id: 'review', name: '3. Multi-Lead Review', color: '#f59e0b', order: 3 },
     { id: 'approved', name: '4. Executive Approved', color: '#8b5cf6', order: 4 },
     { id: 'submitted', name: '5. Client Submission', color: '#8b5cf6', order: 5 },
-    { id: 'won_lost', name: '6. Won / Awarded', color: '#4f46e5', order: 6 },
+    { id: 'won_lost', name: '6. Won / Awarded', color: '#7c3aed', order: 6 },
   ];
 
   ngOnInit() {

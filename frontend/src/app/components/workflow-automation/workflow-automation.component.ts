@@ -185,7 +185,7 @@ import { FormsModule } from '@angular/forms';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -204,11 +204,11 @@ import { FormsModule } from '@angular/forms';
     }
 
     .save-banner {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #4338ca;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #6d28d9;
       padding: 10px 16px;
-      border-radius: 8px;
+      border-radius: 12px;
       font-size: 0.825rem;
       font-weight: 600;
       margin-bottom: 20px;
@@ -240,10 +240,10 @@ import { FormsModule } from '@angular/forms';
     .step-num {
       font-size: 0.725rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 10px;
     }
 
     .card-head h3 {
@@ -276,7 +276,7 @@ import { FormsModule } from '@angular/forms';
     .form-item select {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 8px 12px;
       font-size: 0.8rem;
       color: #0f172a;
@@ -296,7 +296,7 @@ import { FormsModule } from '@angular/forms';
     .range-val {
       font-size: 0.85rem;
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
       width: 44px;
     }
 
@@ -337,7 +337,7 @@ import { FormsModule } from '@angular/forms';
       align-items: flex-start;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 10px 12px;
       cursor: pointer;
     }
@@ -357,7 +357,7 @@ import { FormsModule } from '@angular/forms';
       padding: 8px 16px;
       font-size: 0.825rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -366,7 +366,7 @@ import { FormsModule } from '@angular/forms';
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
   `],

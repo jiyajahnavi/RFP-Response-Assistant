@@ -14,9 +14,8 @@ declare const google: any;
     <div class="auth-viewport">
       <!-- Center Auth Card (Sign In / Register) -->
       <div class="auth-card" *ngIf="!showOnboardingModal">
-        <!-- Logo & Branding -->
+        <!-- Branding -->
         <div class="auth-brand">
-          <div class="brand-badge-large">Z</div>
           <h1 class="brand-title">Zentriq</h1>
           <p class="brand-subtitle">
             Enterprise RFP Response &amp; Knowledge Management
@@ -178,7 +177,6 @@ declare const google: any;
       <!-- Post-OAuth Enterprise Onboarding Card -->
       <div class="auth-card onboarding-card" *ngIf="showOnboardingModal">
         <div class="auth-brand">
-          <div class="brand-badge-large">Z</div>
           <h1 class="brand-title">Complete Workspace Setup</h1>
           <p class="brand-subtitle">
             Authenticated via Google. Confirm your profile details to continue.
@@ -248,7 +246,7 @@ declare const google: any;
       width: 420px;
       max-width: 100%;
       padding: 32px;
-      border-radius: 8px;
+      border-radius: 16px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -262,20 +260,6 @@ declare const google: any;
     .auth-brand {
       text-align: center;
       margin-bottom: 20px;
-    }
-
-    .brand-badge-large {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
-      background: #4338ca;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 1.1rem;
-      margin-bottom: 10px;
     }
 
     .brand-title {
@@ -297,7 +281,7 @@ declare const google: any;
       display: flex;
       background: #f1f5f9;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 3px;
       margin-bottom: 18px;
     }
@@ -309,7 +293,7 @@ declare const google: any;
       left: 3px;
       width: calc(50% - 3px);
       background: #ffffff;
-      border-radius: 4px;
+      border-radius: 8px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
       transition: transform 0.15s ease;
     }
@@ -491,7 +475,7 @@ declare const google: any;
       justify-content: center;
       gap: 10px;
       padding: 9px 14px;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #0f172a;
@@ -521,7 +505,7 @@ declare const google: any;
     .role-hint-card {
       margin-top: 16px;
       padding: 10px 12px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       display: flex;
@@ -533,7 +517,7 @@ declare const google: any;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #4f46e5;
+      background: #7c3aed;
       margin-top: 6px;
       flex-shrink: 0;
     }

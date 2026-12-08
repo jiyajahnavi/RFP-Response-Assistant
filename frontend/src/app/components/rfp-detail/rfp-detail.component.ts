@@ -773,10 +773,10 @@ import {
       font-size: 0.725rem;
       padding: 3px 10px;
       border-radius: var(--radius-full);
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       font-family: var(--font-mono);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
       font-weight: 700;
     }
 
@@ -802,7 +802,7 @@ import {
       background: #ffffff;
       padding: 4px;
       border-radius: var(--radius-md);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
     }
 
     .export-locked-pill {
@@ -829,9 +829,9 @@ import {
     }
 
     .approval-progress-banner.all-approved {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      color: #1e3a8a;
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #4c1d95;
     }
 
     .progress-text {
@@ -878,7 +878,7 @@ import {
 
     .tab-btn.active {
       color: #ffffff;
-      background: #4f46e5;
+      background: #7c3aed;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
@@ -895,7 +895,7 @@ import {
       padding: 1px 6px;
       border-radius: var(--radius-full);
       background: #ffffff;
-      color: #4f46e5;
+      color: #7c3aed;
       font-weight: 800;
     }
 
@@ -934,9 +934,9 @@ import {
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: #eff6ff;
-      color: #4f46e5;
-      border: 1px solid #bfdbfe;
+      background: #f5f3ff;
+      color: #7c3aed;
+      border: 1px solid #ddd6fe;
     }
 
     .top-q-filters {
@@ -994,10 +994,10 @@ import {
     }
 
     .question-card.active-question {
-      background: #eff6ff;
+      background: #f5f3ff;
       border-color: #c4b5fd;
-      border-top: 4px solid #4f46e5;
-      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
+      border-top: 4px solid #7c3aed;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.12);
     }
 
     .q-top {
@@ -1010,10 +1010,10 @@ import {
     .q-seq {
       font-size: 0.72rem;
       font-weight: 800;
-      color: #4f46e5;
-      background: #dbeafe;
+      color: #7c3aed;
+      background: #ede9fe;
       padding: 1px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .q-cat {
@@ -1035,8 +1035,8 @@ import {
       letter-spacing: 0.02em;
     }
 
-    .pill-approved { background: #dbeafe; color: #4338ca; }
-    .pill-review { background: #dbeafe; color: #4338ca; }
+    .pill-approved { background: #ede9fe; color: #6d28d9; }
+    .pill-review { background: #ede9fe; color: #6d28d9; }
     .pill-draft { background: #fee2e2; color: #dc2626; }
     .pill-rejected { background: #fee2e2; color: #dc2626; }
     .pill-pending { background: #e2e8f0; color: #475569; }
@@ -1070,9 +1070,9 @@ import {
 
     .selected-question-highlight {
       flex: 1;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-left: 4px solid #4f46e5;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-left: 4px solid #7c3aed;
       border-radius: var(--radius-md);
       padding: 12px 14px;
     }
@@ -1090,7 +1090,7 @@ import {
     }
 
     .seq-chip {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
       padding: 2px 8px;
       border-radius: 999px;
@@ -1108,9 +1108,9 @@ import {
     .generating-banner {
       padding: 10px 14px;
       border-radius: var(--radius-md);
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
       font-size: 0.8rem;
       font-weight: 600;
     }
@@ -1236,7 +1236,7 @@ import {
     .qs-score {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #4f46e5;
+      color: #7c3aed;
     }
 
     .qs-metrics {
@@ -1260,7 +1260,7 @@ import {
       background: #fef2f2;
       border: 1px solid #fde68a;
       font-size: 0.75rem;
-      color: #1e3a8a;
+      color: #4c1d95;
       line-height: 1.4;
     }
 
@@ -1413,11 +1413,11 @@ import {
       font-family: var(--font-mono);
       font-size: 0.725rem;
       font-weight: 700;
-      color: #4338ca;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      color: #6d28d9;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 10px;
       overflow-wrap: anywhere;
     }
 
@@ -1662,7 +1662,7 @@ import {
     .btn-sm {
       padding: 6px 12px;
       font-size: 0.775rem;
-      border-radius: 8px;
+      border-radius: 12px;
     }
 
     /* Modal */
@@ -1820,7 +1820,7 @@ import {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -1844,7 +1844,7 @@ import {
       border: 1px solid #e2e8f0;
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 12px;
       font-size: 0.95rem;
       color: #475569;
       cursor: pointer;
@@ -1902,9 +1902,9 @@ import {
     }
 
     .rfp-doc-item.active {
-      background: #eff6ff;
-      border-color: #4f46e5;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.12);
+      background: #f5f3ff;
+      border-color: #7c3aed;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.12);
     }
 
     .rfp-doc-name {
@@ -1927,11 +1927,11 @@ import {
     }
 
     .type-pill {
-      background: #dbeafe;
-      color: #4338ca;
+      background: #ede9fe;
+      color: #6d28d9;
       font-weight: 800;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
       font-size: 0.675rem;
     }
 
@@ -2017,7 +2017,7 @@ import {
     .block-heading {
       font-size: 0.74rem;
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 6px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -2098,7 +2098,7 @@ import {
     .settings-error {
       background: #fef2f2;
       border: 1px solid #fecaca;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 10px 12px;
       color: #d97706;
       font-size: 0.8rem;

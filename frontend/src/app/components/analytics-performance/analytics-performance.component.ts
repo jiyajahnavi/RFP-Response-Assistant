@@ -158,7 +158,7 @@ import { AnalyticsData } from '../../models/rfp.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -179,7 +179,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     .time-select {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 8px 14px;
       font-size: 0.825rem;
       font-weight: 600;
@@ -228,7 +228,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     .sc-trend {
       font-size: 0.7rem;
       font-weight: 700;
-      color: #4338ca;
+      color: #6d28d9;
     }
 
     .sc-sub {
@@ -236,10 +236,10 @@ import { AnalyticsData } from '../../models/rfp.model';
       color: #64748b;
     }
 
-    .color-green { color: #4338ca; }
-    .color-blue { color: #4f46e5; }
-    .color-purple { color: #4f46e5; }
-    .color-emerald { color: #4f46e5; }
+    .color-green { color: #6d28d9; }
+    .color-blue { color: #7c3aed; }
+    .color-purple { color: #7c3aed; }
+    .color-emerald { color: #7c3aed; }
 
     /* Charts */
     .charts-grid {
@@ -275,8 +275,8 @@ import { AnalyticsData } from '../../models/rfp.model';
     .panel-tag {
       font-size: 0.7rem;
       font-weight: 700;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 3px 8px;
       border-radius: 9999px;
     }
@@ -313,7 +313,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     }
 
     .fill-won {
-      background: #4f46e5;
+      background: #7c3aed;
     }
 
     .funnel-val {
@@ -323,7 +323,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     }
 
     .won-row .funnel-val {
-      color: #4338ca;
+      color: #6d28d9;
       font-weight: 800;
     }
 
@@ -346,7 +346,7 @@ import { AnalyticsData } from '../../models/rfp.model';
     .prod-num {
       font-size: 1.5rem;
       font-weight: 800;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -381,10 +381,10 @@ import { AnalyticsData } from '../../models/rfp.model';
     .r-badge {
       font-size: 0.65rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4338ca;
+      background: #f5f3ff;
+      color: #6d28d9;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
       flex-shrink: 0;
     }
 

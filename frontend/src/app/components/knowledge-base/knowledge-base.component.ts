@@ -278,7 +278,7 @@ import {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #4f46e5;
+      color: #7c3aed;
       margin-bottom: 4px;
     }
 
@@ -306,7 +306,7 @@ import {
     .upload-dept-select {
       height: 36px;
       padding: 6px 10px;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #0f172a;
@@ -315,9 +315,9 @@ import {
     }
 
     .company-scope-note {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
       border-radius: 10px;
       padding: 10px 14px;
       font-size: 0.78rem;
@@ -362,10 +362,10 @@ import {
       color: #64748b;
     }
 
-    .color-blue { color: #4f46e5; }
-    .color-green { color: #4338ca; }
+    .color-blue { color: #7c3aed; }
+    .color-green { color: #6d28d9; }
     .color-amber { color: #d97706; }
-    .color-emerald { color: #4f46e5; }
+    .color-emerald { color: #7c3aed; }
 
     /* Tabs */
     .kb-view-tabs {
@@ -387,8 +387,8 @@ import {
     }
 
     .tab-btn.active {
-      color: #4f46e5;
-      border-bottom-color: #4f46e5;
+      color: #7c3aed;
+      border-bottom-color: #7c3aed;
     }
 
     /* Toolbar */
@@ -407,7 +407,7 @@ import {
       gap: 8px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 8px 14px;
       width: 380px;
       color: #64748b;
@@ -430,7 +430,7 @@ import {
       padding: 6px 12px;
       font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #e2e8f0;
       background: #ffffff;
       color: #64748b;
@@ -469,10 +469,10 @@ import {
     .qa-cat {
       font-size: 0.675rem;
       font-weight: 800;
-      background: #eff6ff;
-      color: #4f46e5;
+      background: #f5f3ff;
+      color: #7c3aed;
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .qa-tech {
@@ -480,7 +480,7 @@ import {
       background: #f1f5f9;
       color: #475569;
       padding: 3px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
     .qa-delete {
@@ -558,7 +558,7 @@ import {
       font-size: 0.65rem;
       font-weight: 800;
       padding: 3px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
       background: #fee2e2;
       color: #dc2626;
     }
@@ -632,7 +632,7 @@ import {
       padding: 8px 12px;
       font-size: 0.825rem;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 12px;
       outline: none;
       font-family: inherit;
     }
@@ -650,7 +650,7 @@ import {
       padding: 8px 16px;
       font-size: 0.825rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -659,7 +659,7 @@ import {
     }
 
     .btn-enterprise-primary {
-      background: #4f46e5;
+      background: #7c3aed;
       color: #ffffff;
     }
 
@@ -674,7 +674,7 @@ import {
       justify-content: space-between;
       align-items: center;
       padding: 10px 16px;
-      border-radius: 8px;
+      border-radius: 12px;
       margin-bottom: 16px;
       background: #ecfdf5;
       border: 1px solid #a7f3d0;
@@ -715,7 +715,7 @@ import {
     .topk-select {
       padding: 6px 10px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 10px;
       font-size: 0.8rem;
       background: #ffffff;
     }
@@ -738,7 +738,7 @@ import {
 
     .chunk-card {
       background: #ffffff;
-      border: 1px solid #bfdbfe;
+      border: 1px solid #ddd6fe;
       border-radius: 10px;
       padding: 14px;
     }
@@ -751,7 +751,7 @@ import {
     }
 
     .chunk-score {
-      color: #4338ca;
+      color: #6d28d9;
       font-weight: 700;
     }
 
@@ -781,7 +781,7 @@ import {
       padding: 4px 10px;
       font-size: 0.725rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #334155;

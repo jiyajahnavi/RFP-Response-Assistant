@@ -21,7 +21,6 @@ import { NotificationItem } from './models/rfp.model';
       <!-- Solid Slate Navigation Rail -->
       <aside class="enterprise-sidebar">
         <div class="sidebar-brand">
-          <div class="brand-mark" title="Zentriq">Z</div>
           <div class="brand-info" *ngIf="!sidebarCollapsed">
             <span class="brand-title">Zentriq</span>
           </div>
@@ -368,20 +367,6 @@ import { NotificationItem } from './models/rfp.model';
       border-bottom: 1px solid #1e293b;
     }
 
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: #4338ca;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.9rem;
-      flex-shrink: 0;
-    }
-
     .brand-info {
       overflow: hidden;
     }
@@ -400,7 +385,7 @@ import { NotificationItem } from './models/rfp.model';
       color: #94a3b8;
       cursor: pointer;
       padding: 4px;
-      border-radius: 4px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -438,7 +423,7 @@ import { NotificationItem } from './models/rfp.model';
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
-      border-radius: 6px;
+      border-radius: 10px;
       color: #94a3b8;
       text-decoration: none;
       font-size: 0.8125rem;
@@ -455,7 +440,6 @@ import { NotificationItem } from './models/rfp.model';
       color: #ffffff;
       background: #1e293b;
       font-weight: 600;
-      box-shadow: inset 3px 0 0 #6366f1;
     }
 
     .nav-icon {
@@ -481,7 +465,7 @@ import { NotificationItem } from './models/rfp.model';
     .user-avatar {
       width: 30px;
       height: 30px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #334155;
       color: #f8fafc;
       display: flex;
@@ -567,7 +551,7 @@ import { NotificationItem } from './models/rfp.model';
       width: 100%;
       background: #f8fafc;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 6px 52px 6px 34px;
       color: #0f172a;
       font-size: 0.8125rem;
@@ -577,8 +561,8 @@ import { NotificationItem } from './models/rfp.model';
     .search-input:focus {
       outline: none;
       background: #ffffff;
-      border-color: #4338ca;
-      box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.14);
+      border-color: #6d28d9;
+      box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.14);
     }
 
     .search-kbd {
@@ -586,7 +570,7 @@ import { NotificationItem } from './models/rfp.model';
       right: 8px;
       font-size: 0.65rem;
       padding: 1px 6px;
-      border-radius: 4px;
+      border-radius: 8px;
       background: #e2e8f0;
       color: #475569;
       font-weight: 600;
@@ -606,7 +590,7 @@ import { NotificationItem } from './models/rfp.model';
       position: relative;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 10px;
       color: #475569;
       width: 34px;
       height: 34px;
@@ -643,7 +627,7 @@ import { NotificationItem } from './models/rfp.model';
       top: 42px;
       right: 0;
       width: 320px;
-      border-radius: 8px;
+      border-radius: 16px;
       padding: 12px;
       z-index: 50;
       background: #ffffff;
@@ -682,7 +666,7 @@ import { NotificationItem } from './models/rfp.model';
       align-items: flex-start;
       gap: 8px;
       padding: 8px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #f8fafc;
       border: 1px solid #f1f5f9;
     }
@@ -691,7 +675,7 @@ import { NotificationItem } from './models/rfp.model';
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #4338ca;
+      background: #6d28d9;
       margin-top: 6px;
       flex-shrink: 0;
     }
@@ -720,7 +704,7 @@ import { NotificationItem } from './models/rfp.model';
       align-items: center;
       gap: 8px;
       padding: 4px 10px 4px 5px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       color: #1e293b;
@@ -737,7 +721,7 @@ import { NotificationItem } from './models/rfp.model';
     .header-avatar {
       width: 24px;
       height: 24px;
-      border-radius: 4px;
+      border-radius: 8px;
       background: #0f172a;
       color: #ffffff;
       display: inline-flex;
@@ -776,7 +760,7 @@ import { NotificationItem } from './models/rfp.model';
     .settings-modal-card {
       width: 520px;
       max-width: 100%;
-      border-radius: 8px;
+      border-radius: 16px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
@@ -811,7 +795,7 @@ import { NotificationItem } from './models/rfp.model';
       border: 1px solid #e2e8f0;
       width: 28px;
       height: 28px;
-      border-radius: 6px;
+      border-radius: 10px;
       color: #475569;
       cursor: pointer;
       display: inline-flex;
@@ -840,7 +824,7 @@ import { NotificationItem } from './models/rfp.model';
 
     .settings-tab.active-tab {
       color: #0f172a;
-      border-bottom-color: #4338ca;
+      border-bottom-color: #6d28d9;
     }
 
     .settings-body {
@@ -857,7 +841,7 @@ import { NotificationItem } from './models/rfp.model';
       align-items: center;
       gap: 12px;
       padding: 12px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
     }
@@ -865,7 +849,7 @@ import { NotificationItem } from './models/rfp.model';
     .user-avatar-large {
       width: 44px;
       height: 44px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #0f172a;
       display: flex;
       align-items: center;
@@ -909,7 +893,7 @@ import { NotificationItem } from './models/rfp.model';
 
     .settings-info-box {
       padding: 12px;
-      border-radius: 6px;
+      border-radius: 10px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
     }
@@ -929,7 +913,7 @@ import { NotificationItem } from './models/rfp.model';
     .settings-feedback {
       margin: 12px 22px 0;
       padding: 8px 12px;
-      border-radius: 6px;
+      border-radius: 10px;
       font-size: 0.78rem;
       font-weight: 600;
     }
